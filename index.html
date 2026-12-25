@@ -44,6 +44,8 @@ main{max-width:1240px;margin:0 auto;padding:10px 12px 14px}
 .bar i{display:block;height:100%;border-radius:9px;transition:width .6s}
 #mBar{background:linear-gradient(90deg,#2e9d6e,#5fcf9b)}
 #sBar{background:linear-gradient(90deg,#d2691e,#f2a541)}
+.mus{border:0;border-radius:999px;min-height:40px;padding:4px 14px;font-weight:700;background:#efe2c4;color:var(--ink);flex:none}
+.mus[aria-pressed=false]{opacity:.6}
 .actname{font-family:"Noto Serif TC",serif;font-weight:900;color:var(--red)}
 .stage{position:relative;width:100%;aspect-ratio:16/9;max-height:60vh;margin:0 auto;border-radius:14px;overflow:hidden;background:#cfe6f2;box-shadow:0 6px 24px #5a3a1a33}
 .stage .bg{position:absolute;inset:-3%;width:106%;height:106%;transition:transform .25s ease-out}
@@ -73,6 +75,7 @@ main{max-width:1240px;margin:0 auto;padding:10px 12px 14px}
     <span class="actname" id="actName">序幕</span>
     <div class="stat">民心 <div class="bar"><i id="mBar" style="width:50%"></i></div><span id="mVal">50</span></div>
     <div class="stat">漢軍士氣 <div class="bar"><i id="sBar" style="width:50%"></i></div><span id="sVal">50</span></div>
+    <button class="mus" id="mus" aria-pressed="true">🎵 音樂：開</button>
   </div>
   <div class="stage" id="stage">
     <div class="bg" id="bg"></div>
@@ -631,7 +634,7 @@ function clamp(v){return Math.max(0,Math.min(100,v))}
 function setStats(){$('mBar').style.width=G.m+'%';$('sBar').style.width=G.s+'%';$('mVal').textContent=G.m;$('sVal').textContent=G.s}
 function toast(txt,good){const sp=document.createElement('span');sp.textContent=txt;sp.style.color=good?'#1f7a5c':'#b3261e';$('toast').appendChild(sp);setTimeout(()=>sp.remove(),2500)}
 function setScene(k){
- const s=SC[k];G.scene=k;
+ const s=SC[k];G.scene=k;if(typeof BGM!=='undefined')BGM.mood=['hongmen','xianyang','hanzhong','gaixia','wujiang'].includes(k)?'yu':'gong';
  const img=G.coverOn&&HAS['bg-hero']?'hero':(HAS['bg-'+k]?k:null);
  $('bg').innerHTML=sceneSVG(k)+(img?`<img src="assets/bg-${img}.jpg" alt="">`:'');
  $('tint').style.background=img?'transparent':s.tint;$('place').textContent=s.name;
@@ -810,7 +813,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if((p==='reveal'||p==='force')&&T.timed)reveal();
  if(p==='talk'&&!T.talked){T.teams[T.spk].sc++;T.teams[T.spk].talk++;T.talked=true;renderPanel()}
  if(p==='go')pick(T.best);
- if(p==='quiet'){T.quiet=!T.quiet;$('say').disabled=T.quiet;$('say').title=T.quiet?'🔇 老師已開啟安靜模式':'';if(T.quiet)stopVoice();renderPanel()}
+ if(p==='quiet'){T.quiet=!T.quiet;T.quiet?bgmStop():bgmStart();$('say').disabled=T.quiet;$('say').title=T.quiet?'🔇 老師已開啟安靜模式':'';if(T.quiet)stopVoice();renderPanel()}
  if(p==='rank')openOv(`<div class="card"><h2>班級排行榜</h2>${rankHTML()}<div class="ctrl"><button class="btn main" data-act="close">回到遊戲</button></div></div>`);
  if(p==='cover')cover();
 });
@@ -887,6 +890,30 @@ async function liveQR(){
  try{await loadQRLib();new QRCode($('qr'),{text:url,width:300,height:300,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='（QR code 載入失敗，請學生輸入網址與房號）'}
 }
 
+
+/* ===== 背景音樂（五聲音階古琴風，Web Audio 合成，不需音檔） ===== */
+const BGM={on:true,playing:false,timer:null,next:0,i:0,beat:0,mood:'gong',gain:null,vol:.55};
+try{if(localStorage.getItem('chuhan-bgm')==='off')BGM.on=false}catch(e){}
+const MOOD={gong:{sc:[48,50,52,55,57,60,62,64,67,69,72],bt:.82,root:48},yu:{sc:[45,48,50,52,55,57,60,62,64,67,69],bt:1.0,root:45}};
+const PH=[[0,1],[1,1],[2,2],[4,1],[3,1],[2,2],[1,1],[2,1],[0,2],[null,2],[4,1],[5,1],[4,1],[2,1],[3,2],[2,1],[1,1],[0,3],[null,1],[2,1],[1,1],[-1,1],[0,1],[-2,2],[-1,2],[0,4]];
+const mf=m=>440*2**((m-69)/12);
+function bgmEnsure(){AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+ if(!BGM.gain){BGM.gain=AC.createGain();BGM.gain.gain.value=0;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1600;BGM.gain.connect(lp).connect(AC.destination)}}
+function tone(f,t,dur,type,v,att){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g).connect(BGM.gain);o.start(t);o.stop(t+dur+.05)}
+function bgmTick(){const M=MOOD[BGM.mood];
+ while(BGM.next<AC.currentTime+1.2){const [d,b]=PH[BGM.i%PH.length],t=BGM.next,len=b*M.bt;
+  if(d!=null){const f=mf(M.sc[5+d]);tone(f,t,Math.min(len*1.6,2.4),'triangle',.11,.012);tone(f*2,t,Math.min(len,1.2),'sine',.025,.01)}
+  for(let k=0;k<b;k++){if((BGM.beat+k)%4===0){const tt=t+k*M.bt;tone(mf(M.root),tt,M.bt*4.2,'sine',.09,.35);tone(mf(M.root+7),tt,M.bt*4.2,'sine',.04,.5)}}
+  BGM.beat+=b;BGM.i++;BGM.next+=len}}
+function bgmStart(){if(!BGM.on||T.quiet||BGM.playing)return;try{bgmEnsure()}catch(e){return}
+ BGM.playing=true;BGM.next=AC.currentTime+.15;BGM.gain.gain.cancelScheduledValues(AC.currentTime);BGM.gain.gain.setTargetAtTime(BGM.vol,AC.currentTime,1.2);bgmTick();BGM.timer=setInterval(bgmTick,250)}
+function bgmStop(){BGM.playing=false;clearInterval(BGM.timer);if(BGM.gain&&AC)BGM.gain.gain.setTargetAtTime(0,AC.currentTime,.3)}
+function bgmDuck(on){if(BGM.gain&&AC&&BGM.playing)BGM.gain.gain.setTargetAtTime(on?BGM.vol*.25:BGM.vol,AC.currentTime,.25)}
+function bgmBtn(){$('mus').textContent=BGM.on?'🎵 音樂：開':'🎵 音樂：關';$('mus').setAttribute('aria-pressed',BGM.on)}
+$('mus').addEventListener('click',()=>{BGM.on=!BGM.on;try{localStorage.setItem('chuhan-bgm',BGM.on?'on':'off')}catch(e){}BGM.on?bgmStart():bgmStop();bgmBtn()});
+document.addEventListener('pointerdown',()=>{if(BGM.on&&!BGM.playing)bgmStart()},{capture:true});
+bgmBtn();window.__BGM=BGM;
+
 /* ===== 旁白（台灣中文男聲優先） ===== */
 let speaking=false;
 function pickVoice(){
@@ -895,7 +922,7 @@ function pickVoice(){
  const male=tw.find(v=>/Eddy|Reed|Rocko|Grandpa|Zhiwei|YunJhe|Yunjhe|Male|男/i.test(v.name));
  return {v:male||tw[0]||null,male:!!male};
 }
-function stopVoice(){try{speechSynthesis.cancel()}catch(e){}speaking=false;$('say').classList.remove('on');$('say').textContent='🔊 旁白'}
+function stopVoice(){try{speechSynthesis.cancel()}catch(e){}if(typeof bgmDuck==='function')bgmDuck(false);speaking=false;$('say').classList.remove('on');$('say').textContent='🔊 旁白'}
 $('say').addEventListener('click',()=>{
  if(!window.speechSynthesis){$('note').textContent='這個瀏覽器不支援朗讀。';return}
  if(T.on&&T.quiet){$('note').textContent='🔇 老師已開啟安靜模式';return}
@@ -903,7 +930,7 @@ $('say').addEventListener('click',()=>{
  let txt=$('line').textContent;if(!$('whatif').hidden)txt=$('whatif').textContent;else if(!$('ask').hidden)txt=$('ask').textContent+'。'+[...$('opts').querySelectorAll('.opt span')].map((s,i)=>'第'+(i+1)+'個，'+s.textContent).join('。');
  const u=new SpeechSynthesisUtterance(txt);u.lang='zh-TW';const pv=pickVoice();if(pv.v)u.voice=pv.v;u.pitch=pv.male?1:.7;u.rate=.95;
  u.onend=u.onerror=()=>stopVoice();
- speechSynthesis.cancel();speechSynthesis.speak(u);speaking=true;$('say').classList.add('on');$('say').textContent='■ 停止';
+ speechSynthesis.cancel();speechSynthesis.speak(u);bgmDuck(true);speaking=true;$('say').classList.add('on');$('say').textContent='■ 停止';
  if(!pv.male)$('note').textContent='沒找到台灣中文男聲，先用降低音調代替。iPad 可到 設定 > 輔助使用 > 語音內容 > 聲音 > 中文（台灣）下載男聲。';
 });
 if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};

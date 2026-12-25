@@ -24,9 +24,11 @@ label{display:block;font-weight:700;margin:10px 0 4px}
 input{width:100%;font:inherit;font-size:20px;padding:10px 12px;border:2px solid #c9a35a;border-radius:12px;background:#fffdf6}
 .groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}
 .groups button{border:3px solid transparent;border-radius:14px;min-height:64px;color:#fff;font-weight:900;font-size:20px}
-.groups button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 3px #fff inset}
+.groups button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 4px #fff inset,0 0 0 3px var(--ink);transform:scale(1.04)}
+.groups.chosen button[aria-pressed=false]{opacity:.4}
+.need{font-weight:700;color:var(--red);margin:6px 0 0;text-align:center}
 .btn{border:0;border-radius:14px;min-height:56px;padding:8px 20px;font-weight:700;font-size:20px;background:var(--red);color:#fff;width:100%;margin-top:12px}
-.btn:disabled{background:#d9c9a8;color:#8a7a5a}
+.btn:disabled,.btn.dim{background:#d9c9a8;color:#8a7a5a}
 .err{color:var(--red);font-weight:700;margin:8px 0 0}
 .story .spk{font:900 18px/1.2 "Noto Serif TC",serif;color:var(--red);margin:0}
 .story .line{margin:4px 0 0;font-size:19px}
@@ -63,7 +65,8 @@ input{width:100%;font:inherit;font-size:20px;padding:10px 12px;border:2px solid 
     <label for="seat">座號（不同班一起玩請加班級，例如 5甲-05）</label><input id="seat" maxlength="12" autocomplete="off">
     <label for="name">名字</label><input id="name" maxlength="10" autocomplete="off">
     <label>組別</label><div class="groups" id="groups"><span class="small">輸入房號後會出現組別</span></div>
-    <button class="btn" id="go" disabled>加入</button>
+    <button class="btn" id="go">加入</button>
+    <p class="need" id="need"></p>
     <p class="err" id="jerr"></p>
   </section>
   <section id="play" class="hidden">
@@ -98,12 +101,14 @@ if(sv&&(!ME.room||sv.room===ME.room)){ME.room=ME.room||sv.room;$('seat').value=s
 $('room').value=ME.room;
 function drawGroups(){
  const n=meta&&meta.n||0;
- $('groups').innerHTML=n?Array.from({length:n},(_,g)=>`<button type="button" style="background:${COLORS[g]}" data-g="${g}" aria-pressed="${ME.g===g}">第${g+1}組</button>`).join(''):'<span class="small">輸入房號後會出現組別</span>';
+ $('groups').innerHTML=n?Array.from({length:n},(_,g)=>`<button type="button" style="background:${COLORS[g]}" data-g="${g}" aria-pressed="${ME.g===g}">${ME.g===g?'✓ ':''}第${g+1}組</button>`).join(''):'<span class="small">輸入房號後會出現組別</span>';
+ $('groups').classList.toggle('chosen',ME.g!=null&&ME.g<n);
  checkReady();
 }
-function checkReady(){$('go').disabled=!(meta&&$('seat').value.trim()&&$('name').value.trim()&&ME.g!=null)}
+function missing(){const m=[];if(!meta)m.push('正確的房號');if(!$('seat').value.trim())m.push('座號');if(!$('name').value.trim())m.push('名字');if(ME.g==null||(meta&&ME.g>=meta.n))m.push('組別');return m}
+function checkReady(){const m=missing();$('go').classList.toggle('dim',m.length>0);$('need').textContent=m.length?'還缺：'+m.join('、'):'';}
 $('groups').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;ME.g=+b.dataset.g;drawGroups()});
-['seat','name'].forEach(id=>$(id).addEventListener('input',checkReady));
+['seat','name'].forEach(id=>['input','change','keyup','compositionend','blur'].forEach(ev=>$(id).addEventListener(ev,checkReady)));
 let metaUnsub=null;
 async function watchRoom(){
  const r=$('room').value.trim();meta=null;drawGroups();$('jerr').textContent='';
@@ -118,6 +123,7 @@ $('room').addEventListener('input',watchRoom);
 if(!window.Sync||!Sync.available()){$('jerr').textContent='這個網址還沒設定連線（Firebase），請告訴老師。'}else watchRoom();
 
 $('go').addEventListener('click',async()=>{
+ const miss=missing();if(miss.length){$('jerr').textContent='請先填好：'+miss.join('、');return}
  const seat=$('seat').value.trim(),name=$('name').value.trim(),room=$('room').value.trim();
  const uid=Sync.uid;
  const clash=Object.entries(players).find(([u,p])=>u!==uid&&p&&String(p.seat)===seat&&p.name!==name);
