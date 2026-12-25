@@ -31,7 +31,7 @@ window.FIREBASE_CONFIG = {
     const fire = () => { const t = read(); subs.forEach(s => s.cb(clone(get(t, s.p)))); };
     if (bc) bc.onmessage = fire;
     addEventListener('storage', e => { if (e.key === KEY) fire(); });
-    const setAt = (t, p, v) => { const ks = p.split('/').filter(Boolean); let o = t; ks.slice(0, -1).forEach(k => { if (typeof o[k] !== 'object' || o[k] === null) o[k] = {}; o = o[k]; }); if (v === null) delete o[ks.at(-1)]; else o[ks.at(-1)] = clone(v); };
+    const setAt = (t, p, v) => { const ks = p.split('/').filter(Boolean); let o = t; ks.slice(0, -1).forEach(k => { if (typeof o[k] !== 'object' || o[k] === null) o[k] = {}; o = o[k]; }); if (v === null) delete o[ks[ks.length-1]]; else o[ks[ks.length-1]] = clone(v); };
     let uid = null; try { uid = sessionStorage.getItem('chuhan-uid'); } catch (e) {}
     if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 10); try { sessionStorage.setItem('chuhan-uid', uid); } catch (e) {} }
     return {

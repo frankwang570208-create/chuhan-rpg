@@ -67,6 +67,7 @@ input{width:100%;font:inherit;font-size:20px;padding:10px 12px;border:2px solid 
     <label>組別</label><div class="groups" id="groups"><span class="small">輸入房號後會出現組別</span></div>
     <button class="btn" id="go">加入</button>
     <p class="need" id="need"></p>
+    <p class="small" id="conn" style="text-align:center;margin:8px 0 0">連線中…</p>
     <p class="err" id="jerr"></p>
   </section>
   <section id="play" class="hidden">
@@ -82,12 +83,13 @@ input{width:100%;font:inherit;font-size:20px;padding:10px 12px;border:2px solid 
     <div class="card"><p class="small" style="margin:0 0 6px">各組分數</p><div class="score" id="score"></div></div>
   </section>
 </main>
+<script>window.addEventListener('error',function(e){var j=document.getElementById('jerr');if(j)j.textContent='頁面錯誤：'+(e.message||e)+'（請截圖給老師）'});window.addEventListener('unhandledrejection',function(e){var j=document.getElementById('jerr');if(j)j.textContent='連線錯誤：'+((e.reason&&(e.reason.code||e.reason.message))||e.reason)+'（請截圖給老師）'});</script>
 <script src="sync.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
 const COLORS=['#d64545','#2f7fd1','#2e9d6e','#e08a1e','#8a55c7','#c2477e'];
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const Q=new URLSearchParams(location.search);
 const ME={room:Q.get('room')||'',seat:'',name:'',g:null,uid:null};
 let ST=null,players={},meta=null,myPick=null,mySug=null,sentQ=-1,lastQ=-1,lastHand='',tick=null,unsub=[];
@@ -113,7 +115,9 @@ let metaUnsub=null;
 async function watchRoom(){
  const r=$('room').value.trim();meta=null;drawGroups();$('jerr').textContent='';
  if(!/^\d{6}$/.test(r))return;
- try{await Sync.init()}catch(e){$('jerr').textContent='連線失敗：'+(e.message||e);return}
+ $('conn').textContent='連線中…';
+ try{await Sync.init()}catch(e){$('jerr').textContent='連線失敗：'+(e.code||e.message||e)+'（請截圖給老師）';$('conn').textContent='❌ 無法連線';return}
+ $('conn').textContent='✅ 已連線（'+Sync.mode+'）';
  if(metaUnsub)metaUnsub();
  const NF='找不到這個房號，請再看一次白板。';
  metaUnsub=Sync.on('rooms/'+r+'/meta',m=>{const had=!!meta;meta=m;if(!m)$('jerr').textContent=NF;else if($('jerr').textContent===NF)$('jerr').textContent='';if(!had||!m)drawGroups()});
@@ -131,7 +135,9 @@ $('go').addEventListener('click',async()=>{
  const same=Object.entries(players).find(([u,p])=>u!==uid&&p&&String(p.seat)===seat&&p.name===name);
  /* 同座號同名字：視為重新連線，舊的連線會被移除 */
  Object.assign(ME,{room,seat,name,uid});save();
- await Sync.set(`rooms/${room}/players/${uid}`,{seat,name,g:ME.g,ts:Date.now()});
+ $('go').disabled=true;$('go').textContent='加入中…';
+ try{await Sync.set(`rooms/${room}/players/${uid}`,{seat,name,g:ME.g,ts:Date.now()})}
+ catch(e){$('go').disabled=false;$('go').textContent='加入';$('jerr').textContent='加入失敗：'+(e.code||e.message||e)+'（請截圖給老師）';return}
  if(Sync.onDisconnectRemove)Sync.onDisconnectRemove(`rooms/${room}/players/${uid}`);
  if(same)Sync.set(`rooms/${room}/players/${same[0]}`,null).catch(()=>{});
  startPlay();
@@ -152,7 +158,7 @@ function render(){
  if(ST.qid!==lastQ){lastQ=ST.qid;myPick=null;mySug=null}
  // 隊長交接
  const h=ST.handoff&&ST.handoff[ME.g];const hk=h?ST.qid+':'+h.to:'';
- if(h&&hk!==lastHand){lastHand=hk;if(h.to===ME.uid)toast('👑 換你當小隊長囉！');else if(h.from===ME.uid)toast('🙋 辛苦了！現在你是軍師，多給新隊長建議吧！')}
+ if(h&&hk!==lastHand){lastHand=hk;if(h.to===ME.uid)toast(h.by==='teacher'?'👑 老師指定你當小隊長！':'👑 換你當小隊長囉！');else if(h.from===ME.uid)toast('🙋 辛苦了！現在你是軍師，多給新隊長建議吧！')}
  $('role').textContent=isCap()?'👑 小隊長':'軍師';$('role').classList.remove('hidden');
  $('act').textContent=ST.act||'';$('spk').textContent=ST.line?(ST.speaker||''):'';$('line').textContent=ST.line||'請看白板。';
  $('score').innerHTML=(ST.teams||[]).map((t,g)=>`<span class="${g===ME.g?'me':''}" style="color:${COLORS[g]}">${esc(t.name)} ${t.sc}</span>`).join('');

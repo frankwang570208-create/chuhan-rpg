@@ -736,6 +736,9 @@ function cover(){
 function openOv(h){$('card').outerHTML=h.replace('class="card','id="card" class="card');$('ov').hidden=false;stopVoice()}
 function closeOv(){$('ov').hidden=true}
 $('ov').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a.startsWith('cap:')){const[,g,u]=a.split(':');const old=LV.captains[g];if(old!==u){LV.captains[g]=u;LV.handoff={...LV.handoff,[g]:{to:u,from:old||'',by:'teacher',n:Date.now()}}}renderPanel();liveRosterOv();return}
+ if(a.startsWith('kick:')){const u=a.slice(5);Sync.set('rooms/'+LV.room+'/players/'+u,null);delete LV.players[u];fixCaptains();renderPanel();liveRosterOv();return}
+ if(a==='autorot'){LV.autoRot=!LV.autoRot;liveRosterOv();return}
  if(a==='start'){G.m=50;G.s=50;G.done=[];setStats();startAct(0)}
  if(a==='solo'){clsOn(false);G.m=50;G.s=50;G.done=[];setStats();startAct(0)}
  if(a==='clssetup')openOv(`<div class="card"><h2>全班白板模式</h2><p>全班分幾組？每到抉擇，各組先討論，聽口令一起舉牌（1、2、3），老師在右邊點各組的號碼，再一起揭曉。選到史書上劉邦的做法 +3 分、次好 +1 分；揭曉後劇情一律照史書往下走，各組比的是分數。</p><p class="note">準備：每組一套 1、2、3 號碼牌（或用手指比）。</p><div class="ctrl">${[4,5,6].map(n=>`<button class="btn main" data-act="cls${n}">${n} 組</button>`).join('')}<button class="btn soft" data-act="cover">返回</button></div></div>`);
@@ -810,6 +813,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(p==='notimer'){T.timed=true;renderPanel()}
  if(p==='live')liveStart();
  if(p==='qr')liveQR();
+ if(p==='roster')liveRosterOv();
  if((p==='reveal'||p==='force')&&T.timed)reveal();
  if(p==='talk'&&!T.talked){T.teams[T.spk].sc++;T.teams[T.spk].talk++;T.talked=true;renderPanel()}
  if(p==='go')pick(T.best);
@@ -830,13 +834,13 @@ function chime(up){if(T.quiet)return;try{AC=AC||new (window.AudioContext||window
 
 
 /* ===== 學生平板連線（Firebase / 本機測試 ?local=1） ===== */
-const LV={on:false,room:null,players:{},captains:{},rot:{},suggest:{},locked:{},handoff:{},qid:0,done:{},whatif:'',pt:null,err:''};
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LV={autoRot:true,on:false,room:null,players:{},captains:{},rot:{},suggest:{},locked:{},handoff:{},qid:0,done:{},whatif:'',pt:null,err:''};
+const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function liveBox(){
  if(!window.Sync||!Sync.available())return `<p class="hint">學生平板連線：請用 GitHub 網址開啟，並先設定 Firebase（見 sync.js）。</p>`;
  if(!LV.on)return `<div class="livebox">學生平板<button data-p="live">開啟學生平板連線（QR code）</button>${LV.err?`<span class="hint">${esc(LV.err)}</span>`:''}</div>`;
  const n=Object.keys(LV.players).length;
- return `<div class="livebox">房號 <span class="code">${LV.room}</span>・已加入 ${n} 人<button data-p="qr">顯示 QR code</button></div>`;
+ return `<div class="livebox">房號 <span class="code">${LV.room}</span>・已加入 ${n} 人<button data-p="qr">顯示 QR code</button><button data-p="roster">分組名單／指定隊長</button></div>`;
 }
 function members(g){return Object.entries(LV.players).filter(([,p])=>p&&+p.g===g).sort((a,b)=>String(a[1].seat).localeCompare(String(b[1].seat),'zh-Hant',{numeric:true})).map(([u,p])=>({u,...p}))}
 function liveRoster(g){const m=members(g);if(!m.length)return '尚無人加入';const c=m.find(x=>x.u===LV.captains[g]);return `${m.length}人${c?'・隊長 '+esc(c.name):''}`}
@@ -845,7 +849,7 @@ function liveNewQ(){
  LV.qid++;LV.suggest={};LV.locked={};LV.handoff={};
  if(!LV.on)return;
  for(let g=0;g<T.n;g++){const m=members(g);if(m.length<2){fixCaptains();continue}
-  if(LV.qid>1){const old=LV.captains[g];LV.rot[g]=((LV.rot[g]||0)+1)%m.length;LV.captains[g]=m[LV.rot[g]].u;if(old&&old!==LV.captains[g])LV.handoff[g]={to:LV.captains[g],from:old}}}
+  if(LV.qid>1&&LV.autoRot){const old=LV.captains[g];LV.rot[g]=((LV.rot[g]||0)+1)%m.length;LV.captains[g]=m[LV.rot[g]].u;if(old&&old!==LV.captains[g])LV.handoff[g]={to:LV.captains[g],from:old}}}
  fixCaptains();
 }
 async function liveStart(){
@@ -882,6 +886,15 @@ function livePush(){
   if(T.phase==='reveal'){st.votes=T.votes;st.gain=T.gain;st.best=T.best;st.whatif=LV.whatif}
   Sync.set('rooms/'+LV.room+'/state',st);
  },120);
+}
+function liveRosterOv(){
+ let h=`<div class="card"><h2>分組名單／指定隊長</h2><p>點「👑 設為隊長」馬上換隊長，平板會跳出通知。</p><div class="ctrl" style="margin:6px 0 10px"><button class="btn ${LV.autoRot?'main':'soft'}" data-act="autorot">每題自動輪換隊長：${LV.autoRot?'開':'關'}</button></div>`;
+ for(let g=0;g<T.n;g++){const m=members(g);
+  h+=`<h3 style="margin:12px 0 6px">${dot(g)} ${esc(T.teams[g].name)}（${m.length} 人）</h3>`;
+  h+=m.length?m.map(x=>{const cap=x.u===LV.captains[g];return `<div class="trow" style="grid-template-columns:minmax(0,1fr) auto auto"><span class="nm">${esc(x.seat)}號 ${esc(x.name)}${cap?' 👑':''}</span>${cap?'<span class="ok">小隊長</span>':`<button class="btn soft" style="min-height:44px;font-size:16px" data-act="cap:${g}:${x.u}">👑 設為隊長</button>`}<button class="btn soft" style="min-height:44px;font-size:16px" data-act="kick:${x.u}">移出</button></div>`}).join(''):'<p class="hint">尚無人加入</p>';
+ }
+ h+=`<div class="ctrl"><button class="btn main" data-act="close">回到遊戲</button></div></div>`;
+ openOv(h);
 }
 function loadQRLib(){return window.QRCode?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
 async function liveQR(){
