@@ -62,8 +62,8 @@ input{width:100%;font:inherit;font-size:20px;padding:10px 12px;border:2px solid 
   <section id="join" class="card">
     <p class="big">加入遊戲</p>
     <label for="room">房號（看白板）</label><input id="room" inputmode="numeric" maxlength="6" autocomplete="off">
-    <label for="seat">座號（不同班一起玩請加班級，例如 5甲-05）</label><input id="seat" maxlength="12" autocomplete="off">
-    <label for="name">名字</label><input id="name" maxlength="10" autocomplete="off">
+    <label for="seat">座號（不同班一起玩請加班級，例如 5甲-05）</label><input id="seat" maxlength="20" autocomplete="off">
+    <label for="name">名字</label><input id="name" maxlength="20" autocomplete="off">
     <label>組別</label><div class="groups" id="groups"><span class="small">輸入房號後會出現組別</span></div>
     <button class="btn" id="go">加入</button>
     <p class="need" id="need"></p>
@@ -128,7 +128,7 @@ if(!window.Sync||!Sync.available()){$('jerr').textContent='這個網址還沒設
 
 $('go').addEventListener('click',async()=>{
  const miss=missing();if(miss.length){$('jerr').textContent='請先填好：'+miss.join('、');return}
- const seat=$('seat').value.trim(),name=$('name').value.trim(),room=$('room').value.trim();
+ const seat=$('seat').value.trim().slice(0,20),name=$('name').value.trim().slice(0,20),room=$('room').value.trim();
  const uid=Sync.uid;
  const clash=Object.entries(players).find(([u,p])=>u!==uid&&p&&String(p.seat)===seat&&p.name!==name);
  if(clash){$('jerr').textContent=`座號 ${seat} 已經有「${clash[1].name}」使用了。不同班請在座號前加班級，例如 5甲-${seat}。`;return}
@@ -137,7 +137,7 @@ $('go').addEventListener('click',async()=>{
  Object.assign(ME,{room,seat,name,uid});save();
  $('go').disabled=true;$('go').textContent='加入中…';
  try{await Sync.set(`rooms/${room}/players/${uid}`,{seat,name,g:ME.g,ts:Date.now()})}
- catch(e){$('go').disabled=false;$('go').textContent='加入';$('jerr').textContent='加入失敗：'+(e.code||e.message||e)+'（請截圖給老師）';return}
+ catch(e){$('go').disabled=false;$('go').textContent='加入';const c=String(e.code||e.message||e);$('jerr').textContent=/PERMISSION/i.test(c)?'加入失敗：房間可能已經關閉，或名字、座號格式不對（各最多 20 個字）。請重新掃白板上的 QR code 再試；還是不行請截圖給老師。（'+c+'）':'加入失敗：'+c+'（請截圖給老師）';return}
  if(Sync.onDisconnectRemove)Sync.onDisconnectRemove(`rooms/${room}/players/${uid}`);
  if(same)Sync.set(`rooms/${room}/players/${same[0]}`,null).catch(()=>{});
  startPlay();

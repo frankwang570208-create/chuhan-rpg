@@ -13,7 +13,7 @@
         "players": {
           "$uid": {
             ".write": "auth != null && ($uid === auth.uid || root.child('rooms/' + $room + '/meta/hostUid').val() === auth.uid)",
-            ".validate": "!newData.exists() || (newData.child('seat').isString() && newData.child('seat').val().length >= 1 && newData.child('seat').val().length <= 12 && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 10 && newData.child('g').isNumber())"
+            ".validate": "!newData.exists() || (newData.child('seat').isString() && newData.child('seat').val().length >= 1 && newData.child('seat').val().length <= 20 && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 20 && newData.child('g').isNumber())"
           }
         },
         "events": {
