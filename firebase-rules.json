@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": "auth != null",
+        "meta": {
+          ".write": "auth != null && (!data.exists() || data.child('hostUid').val() === auth.uid)",
+          ".validate": "newData.child('hostUid').val() === auth.uid && newData.child('n').isNumber() && newData.child('n').val() >= 1 && newData.child('n').val() <= 6"
+        },
+        "state": {
+          ".write": "auth != null && root.child('rooms/' + $room + '/meta/hostUid').val() === auth.uid"
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && ($uid === auth.uid || root.child('rooms/' + $room + '/meta/hostUid').val() === auth.uid)",
+            ".validate": "!newData.exists() || (newData.child('seat').isString() && newData.child('seat').val().length >= 1 && newData.child('seat').val().length <= 12 && newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 10 && newData.child('g').isNumber())"
+          }
+        },
+        "events": {
+          "$e": {
+            ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || root.child('rooms/' + $room + '/meta/hostUid').val() === auth.uid)",
+            ".validate": "!newData.exists() || ((newData.child('type').val() === 'SUGGEST' || newData.child('type').val() === 'SUBMIT') && newData.child('k').isNumber() && newData.child('g').isNumber() && newData.child('qid').isNumber())"
+          }
+        }
+      }
+    }
+  }
+}

@@ -149,6 +149,11 @@ body.cls #game:not([hidden]){display:grid;grid-template-columns:minmax(0,7fr) mi
 #panel .lnk{background:none;text-decoration:underline;color:#7a5a30;font-weight:400;min-height:32px}
 .spkr{background:#fdf0cf;border-radius:12px;padding:8px 10px;font-weight:700;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .hint{font-size:15px;color:#7a5a30;margin:0}
+.ros{display:block;font-size:13px;font-weight:400;color:#7a5a30;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:9em}
+.livebox{background:#eef6fb;border-radius:12px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700}
+.livebox .code{font:900 24px/1 "Noto Serif TC",serif;letter-spacing:2px;color:#2f7fd1}
+.qrbig{display:grid;place-items:center;gap:8px;text-align:center}.qrbig #qr{background:#fff;padding:14px;border-radius:12px}
+.qrbig .code{font:900 48px/1 "Noto Serif TC",serif;letter-spacing:6px;color:#2f7fd1}.qrbig .url{font-size:14px;word-break:break-all;color:#7a5a30}
 .tie{margin:0;font-weight:700;font-size:19px;color:var(--red);background:#fdecea;border-radius:12px;padding:8px 10px}
 .qhint{font-size:14px;color:#7a5a30;margin-left:6px}
 .rk{width:100%;border-collapse:collapse;margin:10px 0;font-size:18px}
@@ -229,6 +234,7 @@ body.cls #game:not([hidden]){display:grid;grid-template-columns:minmax(0,7fr) mi
 </section>
 </main>
 
+<script src="sync.js"></script>
 <script>
 {
 /* ===== 人物資料 ===== */
@@ -664,16 +670,16 @@ function show(step){
   $('ask').hidden=false;$('ask').textContent=step.ask;$('next').hidden=true;
   G.ord=step.o.map((_,k)=>k);for(let j=G.ord.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));[G.ord[j],G.ord[r]]=[G.ord[r],G.ord[j]]}
   $('opts').innerHTML=G.ord.map((k,pos)=>{const o=step.o[k];return `<button class="opt${T.on?' locked':''}" data-k="${k}"><b>${pos+1}</b><span>${o.t}</span><span class="chips"></span></button>`}).join('');
-  G.cur=step;requestAnimationFrame(()=>{const r=$('opts').getBoundingClientRect();if(r.bottom>innerHeight)$('opts').scrollIntoView({block:'end',behavior:'smooth'})});if(T.on){T.votes={};T.gain={};T.maj=[];T.talked=false;T.timed=false;T.up=false;stopTimer();T.left=0;T.phase='vote';renderPanel()}return;
+  G.cur=step;requestAnimationFrame(()=>{const r=$('opts').getBoundingClientRect();if(r.bottom>innerHeight)$('opts').scrollIntoView({block:'end',behavior:'smooth'})});if(T.on){T.votes={};T.gain={};T.maj=[];T.talked=false;T.timed=false;T.up=false;stopTimer();T.left=0;T.phase='vote';liveNewQ();renderPanel()}return;
  }
- face(step.w);$('line').textContent=step.t;
+ face(step.w);$('line').textContent=step.t;setTimeout(livePush,0);
  layout(step.w&&step.w!=='liubang'?step.w:(step.w==='liubang'?G.partner:null));
  if(step.w&&step.w!=='liubang')G.partner=step.w;
  if(!step.w)G.partner=null;
  G.cur=step;
 }
 function pick(k){
- $('toast').innerHTML='';$('whatif').hidden=true;const o=G.cur.o[k];
+ $('toast').innerHTML='';$('whatif').hidden=true;LV.whatif='';const o=G.cur.o[k];
  if(T.on){T.phase='idle';T.spk=(T.spk+1)%T.n;stopTimer();renderPanel()}G.m=clamp(G.m+o.m);G.s=clamp(G.s+o.s);G.score+=o.m+o.s;setStats();
  toast(`民心 ${o.m>0?'+':''}${o.m}`,o.m>0);toast(`士氣 ${o.s>0?'+':''}${o.s}`,o.s>0);
  G.cur={w:'',t:'結果：'+o.r};$('opts').innerHTML='';$('ask').hidden=true;$('next').hidden=false;
@@ -771,9 +777,11 @@ function renderPanel(){
  h+=T.teams.map((t,i)=>{const v=T.votes[i];let act='';
   if(voting)act=v==null?G.ord.map((k,pos)=>`<button data-v="${i}:${k}" aria-label="${t.name}選${pos+1}"${T.timed?'':' disabled style="opacity:.35"'}>${pos+1}</button>`).join(''):`<span class="ok">✓ 已舉牌</span><button class="lnk" data-v="${i}:x">改</button>`;
   else{if(rev)act=v==null?'<span class="hint">沒舉牌</span>':`<span>選 ${G.ord.indexOf(v)+1}</span><span class="gain">+${T.gain[i]||0}</span>`;act+=`<button data-adj="${i}:-1" aria-label="${t.name}減1分">−1</button><button data-adj="${i}:1" aria-label="${t.name}加1分">+1</button>`}
-  return `<div class="trow${voting&&v!=null?' done':''}">${dot(i)}<span class="nm">${t.name}</span><div class="act">${act}</div><span class="sc">${t.sc}</span></div>`}).join('');
+  return `<div class="trow${voting&&v!=null?' done':''}">${dot(i)}<span class="nm">${t.name}${LV.on?`<small class="ros">${liveRoster(i)}</small>`:''}</span><div class="act">${act}</div><span class="sc">${t.sc}</span></div>`}).join('');
+ h+=liveBox();
  h+=`<div class="tm"><button data-p="quiet">${T.quiet?'🔇 安靜模式：開':'🔊 安靜模式：關'}</button><button data-p="rank">排行榜</button><button class="lnk" data-p="cover">回封面</button></div>`;
  $('panel').innerHTML=h;
+ livePush();
 }
 function reveal(){
  const o=G.cur.o,val=o.map(x=>x.m+x.s),lv=[...new Set(val)].sort((a,b)=>b-a),pts=val.map(v=>[3,1,0][lv.indexOf(v)]||0);
@@ -787,6 +795,7 @@ function reveal(){
  else{const w=wrong[0].k;wf.className='whatif';wf.innerHTML=`<b>如果照多數組的選擇（選項 ${G.ord.indexOf(w)+1}）……</b>${o[w].r}<br>還好，史書上的劉邦選了選項 ${G.ord.indexOf(T.best)+1}。`;wf.hidden=false}
  document.querySelectorAll('#opts .opt').forEach(b=>{const k=+b.dataset.k;b.classList.toggle('major',k===T.best);
   b.querySelector('.chips').innerHTML=(k===T.best?'<span class="chip" style="background:#1f7a5c">史書做法</span>':'')+Object.entries(T.votes).filter(([,v])=>v===k).map(([i])=>`<span class="chip" style="background:${COLORS[i]}">${+i+1}組</span>`).join('')});
+ LV.whatif=wf.hidden?'':wf.textContent;
  toast('選到史書做法 +3、次好 +1',true);
  T.phase='reveal';stopTimer();chime(true);renderPanel();
 }
@@ -796,6 +805,8 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
  if(b.dataset.t!=null){startTimer(+b.dataset.t);return}
  const p=b.dataset.p;
  if(p==='notimer'){T.timed=true;renderPanel()}
+ if(p==='live')liveStart();
+ if(p==='qr')liveQR();
  if((p==='reveal'||p==='force')&&T.timed)reveal();
  if(p==='talk'&&!T.talked){T.teams[T.spk].sc++;T.teams[T.spk].talk++;T.talked=true;renderPanel()}
  if(p==='go')pick(T.best);
@@ -813,6 +824,68 @@ function startTimer(t){stopTimer();T.left=t;if(t>0){T.timed=true;T.up=false}rend
 function stopTimer(){if(T.iv)clearInterval(T.iv);T.iv=null;if(T.left<0)T.left=0}
 let AC=null;
 function chime(up){if(T.quiet)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime;(up?[523,784]:[660,523]).forEach((f,j)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+j*.22);g.gain.linearRampToValueAtTime(.18,t0+j*.22+.03);g.gain.exponentialRampToValueAtTime(.001,t0+j*.22+.9);o.connect(g).connect(AC.destination);o.start(t0+j*.22);o.stop(t0+j*.22+1)})}catch(e){}}
+
+
+/* ===== 學生平板連線（Firebase / 本機測試 ?local=1） ===== */
+const LV={on:false,room:null,players:{},captains:{},rot:{},suggest:{},locked:{},handoff:{},qid:0,done:{},whatif:'',pt:null,err:''};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function liveBox(){
+ if(!window.Sync||!Sync.available())return `<p class="hint">學生平板連線：請用 GitHub 網址開啟，並先設定 Firebase（見 sync.js）。</p>`;
+ if(!LV.on)return `<div class="livebox">學生平板<button data-p="live">開啟學生平板連線（QR code）</button>${LV.err?`<span class="hint">${esc(LV.err)}</span>`:''}</div>`;
+ const n=Object.keys(LV.players).length;
+ return `<div class="livebox">房號 <span class="code">${LV.room}</span>・已加入 ${n} 人<button data-p="qr">顯示 QR code</button></div>`;
+}
+function members(g){return Object.entries(LV.players).filter(([,p])=>p&&+p.g===g).sort((a,b)=>String(a[1].seat).localeCompare(String(b[1].seat),'zh-Hant',{numeric:true})).map(([u,p])=>({u,...p}))}
+function liveRoster(g){const m=members(g);if(!m.length)return '尚無人加入';const c=m.find(x=>x.u===LV.captains[g]);return `${m.length}人${c?'・隊長 '+esc(c.name):''}`}
+function fixCaptains(){for(let g=0;g<T.n;g++){const m=members(g);if(!m.length){delete LV.captains[g];continue}if(!m.some(x=>x.u===LV.captains[g])){LV.rot[g]=0;LV.captains[g]=m[0].u}}}
+function liveNewQ(){
+ LV.qid++;LV.suggest={};LV.locked={};LV.handoff={};
+ if(!LV.on)return;
+ for(let g=0;g<T.n;g++){const m=members(g);if(m.length<2){fixCaptains();continue}
+  if(LV.qid>1){const old=LV.captains[g];LV.rot[g]=((LV.rot[g]||0)+1)%m.length;LV.captains[g]=m[LV.rot[g]].u;if(old&&old!==LV.captains[g])LV.handoff[g]={to:LV.captains[g],from:old}}}
+ fixCaptains();
+}
+async function liveStart(){
+ try{
+  const uid=await Sync.init();
+  LV.room=String(Math.floor(100000+Math.random()*900000));
+  await Sync.set('rooms/'+LV.room+'/meta',{hostUid:uid,createdAt:Date.now(),n:T.n,title:'楚漢相爭 RPG'});
+  LV.on=true;LV.err='';
+  Sync.on('rooms/'+LV.room+'/players',v=>{LV.players=v||{};fixCaptains();renderPanel()});
+  Sync.on('rooms/'+LV.room+'/events',v=>{if(v)liveEvents(v)});
+  renderPanel();liveQR();
+ }catch(e){LV.err='連線失敗：'+(e.message||e);renderPanel()}
+}
+function liveEvents(v){
+ let changed=false;
+ Object.entries(v).forEach(([key,ev])=>{
+  if(LV.done[key])return;LV.done[key]=1;Sync.set('rooms/'+LV.room+'/events/'+key,null);
+  if(!ev||ev.qid!==LV.qid||T.phase!=='vote'||!T.timed)return;
+  const g=+ev.g,p=LV.players[ev.uid];if(!p||+p.g!==g||!G.cur||!G.cur.ask||ev.k==null||!G.cur.o[ev.k])return;
+  if(ev.type==='SUGGEST'){(LV.suggest[g]=LV.suggest[g]||{})[ev.uid]={k:+ev.k,seat:p.seat,name:p.name};changed=true}
+  if(ev.type==='SUBMIT'&&ev.uid===LV.captains[g]){T.votes[g]=+ev.k;changed=true}
+ });
+ if(changed)renderPanel();
+}
+function livePush(){
+ if(!LV.on)return;clearTimeout(LV.pt);
+ LV.pt=setTimeout(()=>{
+  const ask=G.cur&&G.cur.ask&&T.phase!=='idle';
+  const st={qid:LV.qid,phase:T.on?T.phase:'idle',act:ACTS[G.a]?ACTS[G.a].name:'',speaker:$('spk').textContent,line:$('line').textContent,
+   ask:ask?G.cur.ask:'',opts:ask?G.ord.map((k,pos)=>({k,n:pos+1,t:G.cur.o[k].t})):null,
+   timed:!!T.timed,up:!!T.up,left:T.left,endsAt:T.iv?Date.now()+T.left*1000:0,n:T.n,
+   teams:T.teams.map(t=>({name:t.name,sc:t.sc})),captains:LV.captains,handoff:LV.handoff,suggest:LV.suggest,
+   locked:Object.fromEntries(Object.keys(T.votes).map(g=>[g,true])),quiet:!!T.quiet,ts:Date.now()};
+  if(T.phase==='reveal'){st.votes=T.votes;st.gain=T.gain;st.best=T.best;st.whatif=LV.whatif}
+  Sync.set('rooms/'+LV.room+'/state',st);
+ },120);
+}
+function loadQRLib(){return window.QRCode?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+async function liveQR(){
+ const url=Sync.studentURL(LV.room);
+ openOv(`<div class="card"><div class="qrbig"><h2>掃 QR code 加入</h2><div id="qr"></div><div>房號</div><div class="code">${LV.room}</div><div class="url">${esc(url)}</div><p class="note">學生掃碼後輸入座號、名字、選組別。每題由隊長送出本組答案，組員可以先「建議」。</p></div><div class="ctrl"><button class="btn main" data-act="close">開始遊戲</button></div></div>`);
+ try{await loadQRLib();new QRCode($('qr'),{text:url,width:300,height:300,correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='（QR code 載入失敗，請學生輸入網址與房號）'}
+}
 
 /* ===== 旁白（台灣中文男聲優先） ===== */
 let speaking=false;
