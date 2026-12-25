@@ -664,7 +664,7 @@ function show(step){
   $('ask').hidden=false;$('ask').textContent=step.ask;$('next').hidden=true;
   G.ord=step.o.map((_,k)=>k);for(let j=G.ord.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));[G.ord[j],G.ord[r]]=[G.ord[r],G.ord[j]]}
   $('opts').innerHTML=G.ord.map((k,pos)=>{const o=step.o[k];return `<button class="opt${T.on?' locked':''}" data-k="${k}"><b>${pos+1}</b><span>${o.t}</span><span class="chips"></span></button>`}).join('');
-  G.cur=step;requestAnimationFrame(()=>{const r=$('opts').getBoundingClientRect();if(r.bottom>innerHeight)$('opts').scrollIntoView({block:'end',behavior:'smooth'})});if(T.on){T.votes={};T.gain={};T.maj=[];T.talked=false;T.phase='vote';renderPanel()}return;
+  G.cur=step;requestAnimationFrame(()=>{const r=$('opts').getBoundingClientRect();if(r.bottom>innerHeight)$('opts').scrollIntoView({block:'end',behavior:'smooth'})});if(T.on){T.votes={};T.gain={};T.maj=[];T.talked=false;T.timed=false;T.up=false;stopTimer();T.left=0;T.phase='vote';renderPanel()}return;
  }
  face(step.w);$('line').textContent=step.t;
  layout(step.w&&step.w!=='liubang'?step.w:(step.w==='liubang'?G.partner:null));
@@ -761,13 +761,15 @@ function renderPanel(){
  $('panel').hidden=false;
  const voting=T.phase==='vote',rev=T.phase==='reveal',all=Object.keys(T.votes).length===T.n;
  let h=`<div class="tm"><h3>${voting?'各組舉牌':rev?'揭曉！':'班級計分板'}</h3><span class="big2${T.left>0&&T.left<=10?' low':''}" id="tmv" style="margin-left:auto">${fmt(T.left)}</span></div>${rev?'':`<div class="tm">${[30,60,90].map(t=>`<button data-t="${t}">討論${t}秒</button>`).join('')}<button data-t="0">停</button></div>`}`;
- if(voting)h+=`<p class="hint">喊「3、2、1，舉牌！」後，點各組舉的號碼。只顯示「已舉牌」，不會先公開。</p><button class="pmain" data-p="reveal"${all?'':' disabled'}>揭曉各組答案（${Object.keys(T.votes).length}/${T.n}）</button>${all?'':'<button class="lnk" data-p="force">還沒到齊，先揭曉</button>'}`;
+ if(voting&&!T.timed)h+=`<p class="tie">請先按「討論 30／60／90 秒」開始計時，各組才能舉牌。</p><button class="lnk" data-p="notimer">不計時，直接開放舉牌</button>`;
+ if(voting&&T.up)h+=`<p class="tie" style="background:#e6f4ec;color:var(--jade)">時間到！喊「3、2、1，舉牌！」</p>`;
+ if(voting&&T.timed)h+=`<p class="hint">喊「3、2、1，舉牌！」後，點各組舉的號碼。只顯示「已舉牌」，不會先公開。</p><button class="pmain" data-p="reveal"${all?'':' disabled'}>揭曉各組答案（${Object.keys(T.votes).length}/${T.n}）</button>${all?'':'<button class="lnk" data-p="force">還沒到齊，先揭曉</button>'}`;
  if(rev){
   h+=`<button class="pjade" data-p="go">照史書往下走：選項 ${G.ord.indexOf(T.best)+1}</button>`;
   h+=`<div class="spkr">請${dot(T.spk)}${T.teams[T.spk].name}說說：為什麼這樣選？${T.talked?'<span class="ok">已加分 ✓</span>':'<button data-p="talk">說得好 +1</button>'}</div>`;
  }
  h+=T.teams.map((t,i)=>{const v=T.votes[i];let act='';
-  if(voting)act=v==null?G.ord.map((k,pos)=>`<button data-v="${i}:${k}" aria-label="${t.name}選${pos+1}">${pos+1}</button>`).join(''):`<span class="ok">✓ 已舉牌</span><button class="lnk" data-v="${i}:x">改</button>`;
+  if(voting)act=v==null?G.ord.map((k,pos)=>`<button data-v="${i}:${k}" aria-label="${t.name}選${pos+1}"${T.timed?'':' disabled style="opacity:.35"'}>${pos+1}</button>`).join(''):`<span class="ok">✓ 已舉牌</span><button class="lnk" data-v="${i}:x">改</button>`;
   else{if(rev)act=v==null?'<span class="hint">沒舉牌</span>':`<span>選 ${G.ord.indexOf(v)+1}</span><span class="gain">+${T.gain[i]||0}</span>`;act+=`<button data-adj="${i}:-1" aria-label="${t.name}減1分">−1</button><button data-adj="${i}:1" aria-label="${t.name}加1分">+1</button>`}
   return `<div class="trow${voting&&v!=null?' done':''}">${dot(i)}<span class="nm">${t.name}</span><div class="act">${act}</div><span class="sc">${t.sc}</span></div>`}).join('');
  h+=`<div class="tm"><button data-p="quiet">${T.quiet?'🔇 安靜模式：開':'🔊 安靜模式：關'}</button><button data-p="rank">排行榜</button><button class="lnk" data-p="cover">回封面</button></div>`;
@@ -789,11 +791,12 @@ function reveal(){
  T.phase='reveal';stopTimer();chime(true);renderPanel();
 }
 $('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.v){const[i,k]=b.dataset.v.split(':');if(k==='x')delete T.votes[i];else T.votes[i]=+k;renderPanel();return}
+ if(b.dataset.v){if(!T.timed)return;const[i,k]=b.dataset.v.split(':');if(k==='x')delete T.votes[i];else T.votes[i]=+k;renderPanel();return}
  if(b.dataset.adj){const[i,d]=b.dataset.adj.split(':');T.teams[i].sc=Math.max(0,T.teams[i].sc+(+d));renderPanel();return}
  if(b.dataset.t!=null){startTimer(+b.dataset.t);return}
  const p=b.dataset.p;
- if(p==='reveal'||p==='force')reveal();
+ if(p==='notimer'){T.timed=true;renderPanel()}
+ if((p==='reveal'||p==='force')&&T.timed)reveal();
  if(p==='talk'&&!T.talked){T.teams[T.spk].sc++;T.teams[T.spk].talk++;T.talked=true;renderPanel()}
  if(p==='go')pick(T.best);
  if(p==='quiet'){T.quiet=!T.quiet;$('say').disabled=T.quiet;$('say').title=T.quiet?'🔇 老師已開啟安靜模式':'';if(T.quiet)stopVoice();renderPanel()}
@@ -806,7 +809,7 @@ function rankHTML(){
  return `<table class="rk"><tr><th>名次</th><th>組別</th><th>分數</th><th>選到史書做法</th><th>發言加分</th></tr>${ord.map((t,r)=>`<tr><td>${r+1}</td><td>${dot(t.i)} ${t.name}</td><td><b>${t.sc}</b></td><td>${t.best} 次</td><td>${t.talk} 次</td></tr>`).join('')}</table>
  <div class="aw"><div>最佳軍師團：${top('sc')}</div><div>史實達人：${top('best')}</div><div>勇於發言：${top('talk')}</div></div>`;
 }
-function startTimer(t){stopTimer();T.left=t;renderPanel();if(!t)return;T.iv=setInterval(()=>{T.left--;const el=$('tmv');if(el){el.textContent=fmt(T.left);el.classList.toggle('low',T.left<=10)}if(T.left<=0){stopTimer();chime(false)}},1000)}
+function startTimer(t){stopTimer();T.left=t;if(t>0){T.timed=true;T.up=false}renderPanel();if(!t)return;T.iv=setInterval(()=>{T.left--;const el=$('tmv');if(el){el.textContent=fmt(T.left);el.classList.toggle('low',T.left<=10)}if(T.left<=0){stopTimer();chime(false);T.up=true;if(T.phase==='vote')renderPanel()}},1000)}
 function stopTimer(){if(T.iv)clearInterval(T.iv);T.iv=null;if(T.left<0)T.left=0}
 let AC=null;
 function chime(up){if(T.quiet)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime;(up?[523,784]:[660,523]).forEach((f,j)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+j*.22);g.gain.linearRampToValueAtTime(.18,t0+j*.22+.03);g.gain.exponentialRampToValueAtTime(.001,t0+j*.22+.9);o.connect(g).connect(AC.destination);o.start(t0+j*.22);o.stop(t0+j*.22+1)})}catch(e){}}
