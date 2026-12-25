@@ -1,7 +1,15 @@
 /* 楚漢 RPG 連線層：Firebase Realtime Database（正式）或本機測試（?local=1，同一台電腦多個分頁）。
    老師白板 index.html 與學生平板 student.html 共用。 */
 /* ===== 老師：建立 Firebase 專案後，把設定貼在這裡（Firebase 主控台 → 專案設定 → 一般 → 你的應用程式 → SDK 設定） ===== */
-window.FIREBASE_CONFIG = window.FIREBASE_CONFIG || null;
+window.FIREBASE_CONFIG = window.FIREBASE_CONFIG || {
+  apiKey: "AIzaSyDtaThfHKgGdTcofGxMxQ2eh8Mq1hs7ZJE",
+  authDomain: "chuhan-rpg.firebaseapp.com",
+  databaseURL: "https://chuhan-rpg-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "chuhan-rpg",
+  storageBucket: "chuhan-rpg.firebasestorage.app",
+  messagingSenderId: "339187677384",
+  appId: "1:339187677384:web:4d05d6919bc17249e6cdfd"
+};
 /* 範例：
 window.FIREBASE_CONFIG = {
   apiKey: "AIza...", authDomain: "xxx.firebaseapp.com", databaseURL: "https://xxx-default-rtdb.asia-southeast1.firebasedatabase.app",
