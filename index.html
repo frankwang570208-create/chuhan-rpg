@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>楚漢相爭 RPG：劉邦五幕闖關</title>
+<meta name="claude:search" content="給國小高年級的楚漢相爭歷史選擇式角色扮演網頁遊戲。玩家扮演劉邦，五幕依序是鴻門宴、漢王與棧道、蕭何追韓信、楚漢對峙、垓下之戰。點選對策會改變民心與漢軍士氣，每幕有三種結局，選錯會遊戲結束，全部通關顯示總分與評等。古風場景、面對面的人物對話、台灣中文男聲旁白、登場人物頁與老師用的生圖提示詞。另有全班電子白板模式：4～6 組舉牌投票、揭曉計分、多數決推進劇情、計時器與排行榜。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#b3261e;--gold:#e0a526;--ink:#2a1d14;--paper:#fbf4e4;--jade:#1f7a5c;--sky:#cfe6f2}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3,.serif{font-family:"Noto Serif TC","Songti TC",serif}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--red);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px}
+.top h1{margin:0;font-size:clamp(20px,3.2vw,28px);line-height:1.1;flex:1 1 260px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{border:0;border-radius:999px;padding:10px 18px;min-height:44px;background:#fff3;color:#fff;font-weight:700}
+.tabs button[aria-selected=true]{background:#fff;color:var(--red)}
+</style>
+<header class="top">
+  <h1>楚漢相爭 RPG：劉邦五幕闖關</h1>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="game">遊戲</button>
+    <button role="tab" aria-selected="false" data-tab="cast">登場人物</button>
+    <button role="tab" aria-selected="false" data-tab="tool">老師工具：生圖提示詞</button>
+  </nav>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:10px 12px 14px}
+.view[hidden]{display:none}
+.stats{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:10px}
+.stat{flex:1 1 200px;display:flex;align-items:center;gap:8px;font-weight:700}
+.bar{flex:1;height:16px;border-radius:9px;background:#e8dcc2;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:9px;transition:width .6s}
+#mBar{background:linear-gradient(90deg,#2e9d6e,#5fcf9b)}
+#sBar{background:linear-gradient(90deg,#d2691e,#f2a541)}
+.actname{font-family:"Noto Serif TC",serif;font-weight:900;color:var(--red)}
+.stage{position:relative;width:100%;aspect-ratio:16/9;max-height:60vh;margin:0 auto;border-radius:14px;overflow:hidden;background:#cfe6f2;box-shadow:0 6px 24px #5a3a1a33}
+.stage .bg{position:absolute;inset:-3%;width:106%;height:106%;transition:transform .25s ease-out}
+.stage .bg svg,.stage .bg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.layer{transition:transform .25s ease-out}
+.who{position:absolute;bottom:3%;height:72%;aspect-ratio:200/460;transform:translateX(-50%);transition:left .4s linear}
+.who .body{position:absolute;inset:0;transform-origin:50% 100%}
+.who svg,.who img{width:100%;height:100%;display:block}
+.who .flip{transform:scaleX(-1)}
+.who .shadow{position:absolute;left:12%;right:12%;bottom:-3%;height:7%;border-radius:50%;background:radial-gradient(#0007,#0000 70%)}
+.who .tag{position:absolute;left:50%;top:-9%;transform:translateX(-50%);white-space:nowrap;background:#fffbf0ee;color:var(--ink);border:2px solid var(--gold);border-radius:8px;padding:0 10px;font-weight:700;font-size:clamp(13px,1.7vw,17px)}
+.walking .body{animation:bob .9s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-2%) rotate(1deg)}}
+.enter-l{animation:inL .7s ease-out}.enter-r{animation:inR .7s ease-out}
+@keyframes inL{from{left:-10%!important;opacity:0}}
+@keyframes inR{from{opacity:0;transform:translateX(30%)}to{opacity:1;transform:translateX(-50%)}}
+.scene-tint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;transition:background .8s}
+.toast{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.toast span{background:#fffbf0;border-radius:999px;padding:4px 14px;font-weight:700;box-shadow:0 2px 8px #0003;animation:pop 2.4s forwards}
+@keyframes pop{0%{opacity:0;transform:translateY(-8px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+.place{position:absolute;left:12px;top:12px;background:#2a1d14cc;color:#fff;border-radius:8px;padding:2px 12px;font-family:"Noto Serif TC",serif;font-size:clamp(14px,1.8vw,18px)}
+</style>
+<main>
+<section class="view" id="game">
+<div class="left">
+  <div class="stats">
+    <span class="actname" id="actName">序幕</span>
+    <div class="stat">民心 <div class="bar"><i id="mBar" style="width:50%"></i></div><span id="mVal">50</span></div>
+    <div class="stat">漢軍士氣 <div class="bar"><i id="sBar" style="width:50%"></i></div><span id="sVal">50</span></div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="bg" id="bg"></div>
+    <div class="scene-tint" id="tint"></div>
+    <div id="actors"></div>
+    <div class="place" id="place"></div>
+    <div class="toast" id="toast"></div>
+    <div class="whatif" id="whatif" hidden></div>
+  </div>
+
+<style>
+.dlg{margin-top:12px;background:#fffdf6;border:3px solid #c9a35a;border-radius:16px;padding:14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start;box-shadow:0 4px 14px #5a3a1a22}
+.face{width:clamp(76px,11vw,110px);aspect-ratio:3/4;border-radius:12px;overflow:hidden;background:#f1e4c8;border:2px solid var(--gold);display:grid;place-items:center}
+.face svg,.face img{width:100%;height:100%;object-fit:cover}
+.face .narr{font-family:"Noto Serif TC",serif;font-weight:900;font-size:24px;color:var(--red);writing-mode:vertical-rl}
+.spk{font-family:"Noto Serif TC",serif;font-weight:900;font-size:20px;color:var(--red);margin:0 0 2px}
+.line{font-size:clamp(17px,2.2vw,21px);margin:0;min-height:3.2em}
+.note{font-size:14px;color:#7a5a30;margin:4px 0 0}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{border:0;border-radius:12px;min-height:48px;padding:8px 20px;font-weight:700;font-size:18px}
+.btn.main{background:var(--red);color:#fff}
+.btn.soft{background:#efe2c4;color:var(--ink)}
+.btn.on{background:var(--jade);color:#fff}
+.opts{display:grid;gap:10px;margin-top:12px}
+.opt{text-align:left;border:3px solid #c9a35a;background:#fff;border-radius:14px;padding:14px 16px;font-size:18px;min-height:64px;display:flex;gap:12px;align-items:center}
+.opt b{flex:none;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center}
+.opt:active{transform:scale(.98)}
+.ask{font-weight:700;font-size:19px;margin:12px 0 0;color:var(--jade)}
+
+.left{min-width:0}
+body.cls main{max-width:none;padding:8px 10px}
+#game:not([hidden]){display:flex;flex-direction:column;height:calc(100dvh - var(--hd,70px) - 30px);min-height:420px}
+body.cls #game:not([hidden]){display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:12px;height:calc(100dvh - var(--hd,70px) - 16px)}
+.left{display:flex;flex-direction:column;min-height:0;flex:1}
+#game .stage{flex:1 1 auto;aspect-ratio:auto;max-height:none;min-height:140px}
+#game .stats{margin-bottom:6px}
+#game .dlg{margin-top:8px;padding:10px;gap:10px}
+#game .line{min-height:0;font-size:clamp(17px,1.8vw,21px)}
+#game .opts{gap:6px;margin-top:6px}
+#game .opt{min-height:52px;padding:8px 12px;font-size:clamp(16px,1.6vw,19px)}
+#game .face{width:clamp(64px,7vw,84px)}
+#game .dlg>div{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px}
+#game .spk,#game .line,#game .note,#game .opts{flex:1 1 100%}
+#game .line:empty,#game .note:empty{display:none}
+#game .ask{order:1;flex:1 1 200px;margin:4px 0 0}
+#game .ctrl{order:2;margin-top:4px}
+#game .opts{order:3}
+.opt.locked{cursor:default}
+.opt .chips{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;flex:none;max-width:40%}
+.whatif{position:absolute;left:12px;right:12px;bottom:12px;background:#fffbf0f2;border:3px solid var(--red);border-radius:14px;padding:10px 14px;font-size:clamp(16px,1.9vw,21px);line-height:1.45;box-shadow:0 4px 16px #0004;animation:pop2 .4s}
+.whatif[hidden]{display:none}.whatif b{color:var(--red)}.whatif.good{border-color:var(--jade)}.whatif.good b{color:var(--jade)}
+@keyframes pop2{from{opacity:0;transform:translateY(10px)}}
+.chip{border-radius:999px;color:#fff;font-size:15px;font-weight:700;padding:2px 9px;white-space:nowrap}
+.opt.major{border-color:var(--jade);box-shadow:0 0 0 4px #1f7a5c44}
+#panel{background:#fffdf6;border:3px solid #c9a35a;border-radius:16px;padding:12px;overflow:auto;min-height:0;display:flex;flex-direction:column;gap:8px}
+#panel[hidden]{display:none}
+#panel h3{margin:0;font-size:22px;color:var(--red);font-family:"Noto Serif TC",serif}
+.tm{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tm .big2{font:900 36px/1 "Noto Serif TC",serif;min-width:2.7em;color:var(--jade)}
+.tm .big2.low{color:var(--red)}
+#panel button{border:0;border-radius:10px;min-height:44px;min-width:44px;padding:4px 10px;font-weight:700;background:#efe2c4;color:var(--ink);font-size:17px}
+.trow{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:6px 8px;border-radius:12px;background:#fff;border:2px solid #eadbb8}
+.trow .dot{width:36px;height:36px;font-size:18px}
+.trow .nm{font-weight:700;font-size:18px}
+.trow .sc{font:900 28px/1 "Noto Serif TC",serif;min-width:1.6em;text-align:right}
+.trow .act{display:flex;gap:6px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.dot{display:inline-grid;width:30px;height:30px;border-radius:50%;color:#fff;place-items:center;font-weight:900;vertical-align:middle}
+.trow.done{border-color:var(--jade);background:#eef8f2}
+.trow .ok{color:var(--jade);font-weight:700}
+.trow .gain{font-weight:900;color:var(--jade)}
+#panel .pmain{background:var(--red);color:#fff;font-size:19px;min-height:52px}
+#panel .pmain:disabled{background:#d9c9a8;color:#8a7a5a}
+#panel .pjade{background:var(--jade);color:#fff;font-size:19px;min-height:52px}
+#panel .lnk{background:none;text-decoration:underline;color:#7a5a30;font-weight:400;min-height:32px}
+.spkr{background:#fdf0cf;border-radius:12px;padding:8px 10px;font-weight:700;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.hint{font-size:15px;color:#7a5a30;margin:0}
+.tie{margin:0;font-weight:700;font-size:19px;color:var(--red);background:#fdecea;border-radius:12px;padding:8px 10px}
+.qhint{font-size:14px;color:#7a5a30;margin-left:6px}
+.rk{width:100%;border-collapse:collapse;margin:10px 0;font-size:18px}
+.rk td,.rk th{padding:6px 8px;border-bottom:1px solid #e3cf9f;text-align:left}
+.aw{display:grid;gap:6px;margin:8px 0}
+.aw div{background:#fff;border-radius:10px;padding:8px 12px}
+@media(max-width:900px),(max-height:560px){#game:not([hidden]),body.cls #game:not([hidden]){display:block;height:auto;min-height:0}#game .stage{aspect-ratio:16/9;flex:none;max-height:56vh}body.cls #panel{margin-top:12px}}
+</style>
+  <div class="dlg">
+    <div class="face" id="face"></div>
+    <div>
+      <p class="spk" id="spk"></p>
+      <p class="line" id="line"></p>
+      <p class="note" id="note"></p>
+      <div class="ctrl">
+        <button class="btn main" id="next">下一句 ▶</button>
+        <button class="btn soft" id="say">🔊 旁白</button>
+      </div>
+      <p class="ask" id="ask" hidden></p>
+      <div class="opts" id="opts"></div>
+    </div>
+  </div>
+</div>
+<aside id="panel" hidden aria-label="班級計分板"></aside>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;background:#2a1d14b3;display:grid;place-items:center;padding:16px;z-index:9}
+.ov[hidden]{display:none}
+.card{background:var(--paper);border-radius:18px;max-width:720px;width:100%;max-height:92vh;overflow:auto;padding:22px;border:4px solid var(--gold)}
+.card h2{margin:0 0 6px;font-size:clamp(28px,4.4vw,44px);line-height:1.1;color:var(--red)}
+.card.over h2{color:#5b1a14}
+.acts{list-style:none;padding:0;margin:12px 0;display:grid;gap:6px}
+.acts li{display:flex;gap:10px;align-items:center;background:#fff;border-radius:10px;padding:8px 12px}
+.acts li b{flex:none;color:var(--red);font-family:"Noto Serif TC",serif}
+.acts li small{margin-left:auto;color:#7a5a30;flex:none}
+.big{font-size:22px;font-weight:900;font-family:"Noto Serif TC",serif}
+.card .ctrl{margin-top:16px}
+</style>
+<div class="ov" id="ov"><div class="card" id="card"></div></div>
+
+<style>
+.cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.pc{background:#fff;border-radius:14px;padding:10px;border:2px solid #e3cf9f;text-align:center;opacity:0;transform:translateY(20px);animation:rise .6s forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+.pc .fig{height:240px;margin:0 auto;aspect-ratio:200/460;transform-origin:50% 100%;animation:sway 3s ease-in-out infinite}
+.pc .fig svg,.pc .fig img{width:100%;height:100%}
+.pc .fig.jump{animation:jump .6s}
+@keyframes sway{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(1.5deg)}}
+@keyframes jump{0%,100%{transform:none}40%{transform:translateY(-22%)}}
+.pc h3{margin:6px 0 0;color:var(--red);font-size:22px}
+.pc p{margin:2px 0;font-size:15px}
+.pc .when{display:inline-block;background:#fdf0cf;border-radius:999px;padding:0 10px;font-size:13px;margin-top:4px}
+.sec-h{font-size:clamp(24px,3.4vw,34px);margin:6px 0 4px;color:var(--red)}
+.lead{margin:0 0 14px;max-width:70ch}
+</style>
+<section class="view" id="cast" hidden>
+  <h2 class="sec-h">登場人物</h2>
+  <p class="lead">點一下人物，人物會跳起來。已放入寫實圖的人物會顯示真人照；還沒放入的先用程式畫的暫代人物。</p>
+  <div class="cast" id="castList"></div>
+</section>
+
+<style>
+.pr{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;border:2px solid #e3cf9f}
+.pr h3{margin:0;font-size:20px}
+.pr .fn{font-family:ui-monospace,Menlo,monospace;font-size:14px;background:#f5ecd6;border-radius:6px;padding:1px 8px}
+.pr pre{white-space:pre-wrap;background:#fbf6ea;border-radius:10px;padding:10px;font-size:15px;margin:8px 0;font-family:inherit}
+.pr .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pr .st{font-size:14px;color:#7a5a30}
+.pr .st.ok{color:var(--jade);font-weight:700}
+.pr .th{height:54px;border-radius:6px}
+.grp{font-size:22px;margin:22px 0 8px;color:var(--jade)}
+</style>
+<section class="view" id="tool" hidden>
+  <h2 class="sec-h">老師工具：生圖提示詞</h2>
+  <p class="lead">用法：在 Gemini 或 ChatGPT 先上傳一張寫實電影風古人參考圖，再貼「共用段＋該項描述」。做好的圖依檔名放進 assets 資料夾。全身圖做法：先畫三視圖，再切出「右側面」那一個人、去背，存成 .webp。</p>
+  <div id="promptList"></div>
+</section>
+</main>
+
+<script>
+{
+/* ===== 人物資料 ===== */
+const P={
+ liubang:{n:'劉邦',role:'主角・漢王（沛公）',age:'約50歲',act:'第一幕起',robe:'#c0392b',trim:'#f4c542',hat:'crown',beard:'long',bc:'#2b2018',info:'平民出身，很會用人、聽得進建議。先攻進關中，卻被項羽視為眼中釘。',
+  pd:'約50歲的領袖，臉型略長、高鼻樑，蓄修整過的黑色長鬚，戴竹皮做成的高而扁的「劉氏冠」，穿紅色交領曲裾深衣、金色滾邊，腰繫革帶，神情精明又親切',sh:'黑色布履，腰間佩長劍'},
+ zhangliang:{n:'張良',role:'謀士・字子房',age:'四十歲上下',act:'第一幕起',robe:'#3d7fb8',trim:'#eef4fa',hat:'scarf',beard:'none',info:'劉邦最信任的謀士，長相清秀。常在關鍵時刻提出妙計。',
+  pd:'四十歲上下的謀士，相貌清秀斯文、像書生，幾乎沒有鬍子，頭戴深藍色幘巾，穿淺藍色寬袖長袍、白色交領，手持竹簡，眼神冷靜睿智',sh:'淺色布履'},
+ fankuai:{n:'樊噲',role:'猛將・劉邦的連襟',age:'三十多歲',act:'第一幕',robe:'#8a5a2b',trim:'#3b2a1a',hat:'helmet',beard:'full',bc:'#1d1510',armor:1,shield:1,info:'原本是殺狗賣肉的屠夫，勇猛直爽。鴻門宴上持盾闖帳救主。',
+  pd:'三十多歲的壯漢猛將，身材魁梧、濃眉圓眼、滿臉落腮鬍，戴秦漢鐵盔，穿褐色戰袍外罩皮甲，一手持長方形木盾、一手按劍，怒目圓睜',sh:'皮製戰靴'},
+ xiangyu:{n:'項羽',role:'西楚霸王',age:'26歲',act:'第一幕起',robe:'#22325a',trim:'#e0a526',hat:'helmet',plume:'#d62f2f',beard:'short',bc:'#1d1510',armor:1,info:'力氣大、會打仗，手握四十萬大軍。重情義但脾氣急，不太聽謀士的話。',
+  pd:'26歲的年輕霸王，身材高大挺拔、眉毛濃而上揚、眼神銳利，短黑鬍，戴紅纓鐵盔，穿深藍戰袍外罩金邊鱗甲，披紅色短披風，氣勢逼人',sh:'鐵片戰靴，腰佩長劍'},
+ fanzeng:{n:'范增',role:'項羽的謀士・亞父',age:'70歲',act:'第一、四幕',robe:'#6d5891',trim:'#d8cbe8',hat:'bun',beard:'white',bc:'#efeae2',info:'七十歲的老謀士，被項羽尊稱「亞父」。一直勸項羽除掉劉邦。',
+  pd:'70歲的老謀士，白髮梳成髮髻插木簪，雪白長鬚，臉上有皺紋、眼神精明銳利，穿紫灰色長袍，腰間佩戴一塊環形玉玦',sh:'深色布履'},
+ xiangbo:{n:'項伯',role:'項羽的叔父',age:'五十多歲',act:'第一、四幕',robe:'#2e7d5b',trim:'#d9efe4',hat:'guan',beard:'gray',bc:'#8f8a84',info:'張良的老朋友。為了報恩，連夜跑來通風報信，還在宴會上保護劉邦。',
+  pd:'五十多歲的長者，面容和善、略胖，灰白鬍鬚，戴黑色漢代官冠，穿綠色長袍、淺色交領，神情著急又真誠',sh:'黑色布履'},
+ xiangzhuang:{n:'項莊',role:'項羽的堂弟',age:'二十多歲',act:'第一幕',robe:'#c8611e',trim:'#3b2a1a',hat:'helmet',beard:'none',armor:1,sword:1,info:'年輕武將。受范增指使，在宴會上藉著舞劍想刺殺劉邦。',
+  pd:'二十多歲的年輕武將，臉型削瘦、眼神凌厲，沒有鬍子，戴輕便鐵盔，穿橘紅色戰袍外罩皮甲，手持出鞘長劍作舞劍姿勢',sh:'皮製戰靴'},
+ xiaohe:{n:'蕭何',role:'丞相',age:'四十多歲',act:'第二、三幕',robe:'#9a7b3e',trim:'#f3e6c4',hat:'guan',beard:'short',bc:'#2b2018',info:'管糧食、管人事的大管家。月下追回韓信，讓劉邦得到一位大將。',
+  pd:'四十多歲的文官，臉型方正、神情穩重，修整的黑色短鬚，戴黑色進賢冠，穿土黃色長袍、米白交領，手持竹簡',sh:'黑色布履'},
+ hanxin:{n:'韓信',role:'大將軍',age:'二十多歲',act:'第三、五幕',robe:'#4b6472',trim:'#cfd8dc',hat:'helmet',beard:'none',armor:1,sword:1,info:'年輕時受過「胯下之辱」。被拜為大將後，用兵如神，最後在垓下圍住項羽。',
+  pd:'二十多歲的年輕將軍，清瘦、眼神沉靜有自信，下巴有淡淡的鬍渣，黑髮梳成髮髻插簪、額頭綁黑色頭巾，穿紅褐色戰袍外罩深色鐵札甲與護肩，腰繫皮帶，手握長劍劍鞘',sh:'皮製長筒戰靴'},
+chenping:{n:'陳平',role:'謀士',age:'三十多歲',act:'第四幕',robe:'#2f6f8f',trim:'#e6f0f4',hat:'guan',beard:'short',bc:'#2b2018',info:'長得高大好看，很會出奇計。用「反間計」讓項羽懷疑范增。',
+  pd:'三十多歲的謀士，身材高大、相貌英俊白淨，修整的黑色短鬚，戴黑色漢代官冠，穿青藍色寬袖長袍、白色交領，手持竹簡，嘴角帶著聰明的微笑',sh:'黑色布履'},
+ yuji:{n:'虞姬',role:'項羽身邊的美人',age:'二十多歲',act:'第五幕',robe:'#c74a6b',trim:'#f6d7a8',hat:'lady',beard:'none',nostick:1,info:'一直跟在項羽身邊。垓下被圍時，項羽唱〈垓下歌〉，她也唱歌回應。',
+  pd:'二十多歲的女子，端莊秀麗，烏黑長髮梳成高髻、插玉簪，穿桃紅色曲裾深衣、金色滾邊，披淺色披帛，雙手交握在身前，神情憂傷但堅定',sh:'繡花布鞋'},
+};
+const HAS={}; /* 已放入的圖片 */
+
+/* ===== 程式畫的暫代人物（側身朝右） ===== */
+function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;const f=v=>Math.max(0,Math.min(255,Math.round(k<0?v*(1+k):v+(255-v)*k)));return '#'+[f(r),f(g),f(b)].map(v=>v.toString(16).padStart(2,'0')).join('')}
+let UID=0;
+function figSVG(id,crop){
+ const c=P[id],u=id+(crop?'c':'f')+(++UID),robe=c.robe,dk=shade(robe,-.35),lt=shade(robe,.25),skin='#e8b98f',hair='#1c1410';
+ const vb=crop?'42 28 130 172':'0 0 200 460';
+ let hat='';
+ if(c.hat==='crown')hat=`<path d="M78 58 Q102 44 128 58 L126 66 L80 66Z" fill="#2b2018"/><rect x="90" y="18" width="26" height="42" rx="4" fill="#5b4632"/><rect x="88" y="16" width="30" height="8" rx="3" fill="#3a2b1f"/>`;
+ if(c.hat==='scarf')hat=`<path d="M70 80 Q70 44 104 42 Q138 44 136 74 L132 66 Q104 56 76 70Z" fill="#23415f"/><path d="M72 76 Q60 96 66 112" stroke="#23415f" stroke-width="7" fill="none"/>`;
+ if(c.hat==='helmet')hat=`<path d="M66 84 Q64 40 104 38 Q142 40 140 82 L132 80 Q104 70 74 82Z" fill="url(#m${u})"/><rect x="66" y="78" width="76" height="8" rx="3" fill="#5c6166"/>`+(c.plume?`<path d="M104 38 Q96 14 112 6 Q108 22 116 34Z" fill="${c.plume}"/>`:`<circle cx="104" cy="38" r="5" fill="#7c8186"/>`);
+ if(c.hat==='bun')hat=`<path d="M70 82 Q70 50 104 48 Q138 50 136 80 Q120 60 104 60 Q86 60 70 82Z" fill="#e9e5df"/><ellipse cx="102" cy="44" rx="16" ry="12" fill="#e9e5df"/><rect x="80" y="42" width="46" height="4" rx="2" fill="#8a5a2b"/>`;
+ if(c.hat==='guan')hat=`<path d="M70 80 Q72 52 104 50 Q136 52 136 78 Q118 64 104 64 Q88 64 70 80Z" fill="${hair}"/><path d="M86 52 L92 26 L122 30 L124 54Z" fill="#1e1e22"/>`;
+ if(c.hat==='lady')hat=`<path d="M70 104 Q58 160 66 214 L82 210 Q74 150 80 104Z" fill="${hair}"/><path d="M138 104 Q146 150 140 200 L128 196 Q134 150 130 104Z" fill="${hair}"/><ellipse cx="104" cy="40" rx="22" ry="17" fill="${hair}"/><path d="M84 38 L130 28" stroke="#e8c870" stroke-width="3"/><circle cx="132" cy="28" r="5" fill="#7fd1b0"/><path d="M118 30 q4 14 0 22" stroke="#e8c870" stroke-width="2" fill="none"/>`;
+ const bc=c.bc||hair;let beard='';
+ if(c.beard==='long')beard=`<path d="M112 118 Q118 150 104 168 Q100 146 96 124Z" fill="${bc}"/><path d="M110 108 Q124 106 130 112" stroke="${bc}" stroke-width="3" fill="none"/>`;
+ if(c.beard==='full')beard=`<path d="M76 100 Q78 140 106 150 Q132 142 132 104 Q124 124 106 126 Q86 124 76 100Z" fill="${bc}"/>`;
+ if(c.beard==='short')beard=`<path d="M100 118 Q114 132 126 116 Q118 124 104 122Z" fill="${bc}"/><path d="M112 108 Q122 106 128 110" stroke="${bc}" stroke-width="3" fill="none"/>`;
+ if(c.beard==='white'||c.beard==='gray')beard=`<path d="M92 116 Q96 170 110 196 Q120 160 126 116 Q110 128 92 116Z" fill="${bc}"/>`;
+ const armor=c.armor?`<path d="M62 160 Q100 150 140 160 L146 262 L56 262Z" fill="url(#a${u})" opacity=".95"/><path d="M60 180 H142 M58 200 H144 M57 220 H145 M56 240 H146" stroke="#0004" stroke-width="2"/>`:'';
+ const shield=c.shield?`<rect x="118" y="190" width="58" height="120" rx="8" fill="#7a4a22" stroke="#3b2a1a" stroke-width="5"/><circle cx="147" cy="250" r="12" fill="#c9a35a"/>`:'';
+ const sword=c.sword?`<path d="M150 230 L196 96" stroke="#d7dde2" stroke-width="6" stroke-linecap="round"/><path d="M142 236 L160 226" stroke="#8a5a2b" stroke-width="8" stroke-linecap="round"/>`:c.nostick?'':`<path d="M74 268 L40 340" stroke="#5b4632" stroke-width="6" stroke-linecap="round"/>`;
+ return `<svg viewBox="${vb}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet"><defs>
+ <linearGradient id="r${u}" x1="0" x2="1"><stop offset="0" stop-color="${dk}"/><stop offset=".55" stop-color="${robe}"/><stop offset="1" stop-color="${lt}"/></linearGradient>
+ <linearGradient id="a${u}" x1="0" x2="1"><stop offset="0" stop-color="${c.trim==='#e0a526'?'#8a6a1e':'#5a4a3a'}"/><stop offset=".5" stop-color="${c.trim==='#e0a526'?'#e0b84a':'#9a8466'}"/><stop offset="1" stop-color="#4a3a2a"/></linearGradient>
+ <linearGradient id="m${u}" x1="0" x2="1"><stop offset="0" stop-color="#4a4f55"/><stop offset=".5" stop-color="#b9c0c6"/><stop offset="1" stop-color="#5a6066"/></linearGradient>
+ <radialGradient id="s${u}" cx=".6" cy=".4"><stop offset="0" stop-color="#f6d3b0"/><stop offset="1" stop-color="${skin}"/></radialGradient></defs>
+ <ellipse cx="86" cy="446" rx="22" ry="9" fill="#1e1610"/><ellipse cx="124" cy="446" rx="24" ry="9" fill="#1e1610"/>
+ <path d="M66 150 Q100 138 138 150 L168 440 Q100 452 36 440Z" fill="url(#r${u})"/>
+ <path d="M48 420 Q100 432 160 420 L164 440 Q100 452 40 440Z" fill="${c.trim}" opacity=".9"/>
+ ${armor}
+ <path d="M84 146 L118 226 L126 220 L96 144Z" fill="${c.trim}"/><path d="M120 146 L100 190" stroke="${c.trim}" stroke-width="7"/>
+ <rect x="58" y="254" width="90" height="16" rx="5" fill="#3b2a1a"/><rect x="96" y="254" width="14" height="16" fill="${c.trim}"/>
+ ${sword}
+ <path d="M120 156 Q156 170 160 250 Q150 300 124 300 Q118 260 112 196Z" fill="url(#r${u})"/><path d="M118 292 Q140 306 160 290 L160 300 Q140 312 120 302Z" fill="${c.trim}"/>
+ <ellipse cx="146" cy="300" rx="11" ry="9" fill="${skin}"/>
+ ${shield}
+ <rect x="92" y="122" width="24" height="26" fill="${skin}"/>
+ <ellipse cx="104" cy="96" rx="34" ry="40" fill="url(#s${u})"/>
+ <path d="M134 92 Q146 102 136 110Z" fill="${skin}"/>
+ <path d="M70 90 Q70 56 104 54 Q130 56 136 80 Q114 66 90 74 Q78 84 76 104Z" fill="${hair}"/>
+ <ellipse cx="122" cy="90" rx="4" ry="3" fill="#1a120c"/><path d="M114 82 Q122 78 130 82" stroke="#1a120c" stroke-width="3" fill="none"/>
+ <path d="M120 116 Q126 118 130 115" stroke="#9b5a44" stroke-width="2.5" fill="none"/>
+ <ellipse cx="82" cy="98" rx="6" ry="9" fill="${shade(skin,-.12)}"/>
+ ${beard}${hat}
+ </svg>`;
+}
+function figHTML(id,crop){
+ if(!crop&&HAS['f-'+id])return `<img src="assets/f-${id}.webp" alt="${P[id].n}">`;
+ if(crop&&HAS['p-'+id])return `<img src="assets/p-${id}.jpg" alt="${P[id].n}">`;
+ return figSVG(id,crop);
+}
+
+/* ===== 場景（程式畫的古風背景，有 assets/bg-*.jpg 就換掉） ===== */
+const SC={
+ bashang:{name:'霸上・漢軍營地（傍晚）',tint:'#ffd9a8',sky:['#f6b26b','#fbe3b3'],draw:()=>`
+  <path class="layer" data-d="6" d="M0 470 L180 330 L330 420 L520 290 L720 410 L900 300 L1100 420 L1300 310 L1600 440 V900 H0Z" fill="#9c7fa0" opacity=".7"/>
+  <path class="layer" data-d="12" d="M0 560 L220 450 L420 530 L640 440 L860 540 L1080 450 L1320 540 L1600 470 V900 H0Z" fill="#6f7d5a"/>
+  <rect y="600" width="1600" height="300" fill="#b58b55"/><rect y="600" width="1600" height="22" fill="#9a7444"/>
+  ${[180,520,1080,1400].map((x,i)=>`<g class="layer" data-d="18"><path d="M${x-110} 610 L${x} 470 L${x+110} 610Z" fill="${i%2?'#e9dcc0':'#f3e7cc'}"/><path d="M${x} 470 L${x+110} 610 L${x+20} 610Z" fill="#cdb894"/><path d="M${x-18} 610 L${x} 548 L${x+18} 610Z" fill="#6b4b2e"/><line x1="${x}" y1="470" x2="${x}" y2="400" stroke="#5b4632" stroke-width="6"/><path d="M${x} 404 L${x+60} 416 L${x} 436Z" fill="#c0392b"/><text x="${x+18}" y="428" font-size="20" fill="#fff" font-family="serif">漢</text></g>`).join('')}
+  ${[360,860,1240].map(x=>`<g><ellipse cx="${x}" cy="640" rx="70" ry="16" fill="#ffb24d55"/><path d="M${x-26} 640 L${x+26} 640 L${x} 590Z" fill="#ff8a1e"/><path d="M${x-12} 640 L${x+12} 640 L${x} 608Z" fill="#ffe08a"/></g>`).join('')}`},
+ hongmen:{name:'鴻門・項羽大帳',tint:'#ffe3c2',sky:['#8a2f22','#b5452e'],draw:()=>`
+  <rect width="1600" height="900" fill="#a3402c"/>
+  ${[0,1,2,3,4,5,6,7].map(i=>`<path d="M${i*200} 0 Q${i*200+100} 90 ${i*200+200} 0 V560 H${i*200}Z" fill="${i%2?'#b8513a':'#c25f44'}"/>`).join('')}
+  <rect class="layer" data-d="6" x="560" y="150" width="480" height="300" rx="10" fill="#6b2a1c"/><text class="layer" data-d="6" x="800" y="330" text-anchor="middle" font-size="150" fill="#e0a526" font-family="serif" opacity=".9">楚</text>
+  ${[140,1460].map(x=>`<g class="layer" data-d="10"><rect x="${x-22}" y="80" width="44" height="540" fill="#5a2a18"/><rect x="${x-34}" y="80" width="68" height="24" fill="#e0a526"/></g>`).join('')}
+  ${[380,1220].map(x=>`<g class="layer" data-d="14"><rect x="${x-6}" y="380" width="12" height="230" fill="#3b2a1a"/><path d="M${x-26} 380 Q${x} 300 ${x+26} 380Z" fill="#ffb03a"/><path d="M${x-12} 380 Q${x} 330 ${x+12} 380Z" fill="#fff0a8"/><circle cx="${x}" cy="360" r="90" fill="#ffd36b33"/></g>`).join('')}
+  <rect y="590" width="1600" height="310" fill="#8a5a33"/>${[0,1,2,3,4,5,6,7,8].map(i=>`<line x1="${i*200}" y1="590" x2="${i*200-160}" y2="900" stroke="#6e4526" stroke-width="3"/>`).join('')}
+  <rect y="590" width="1600" height="60" fill="#c43a2a" opacity=".85"/>
+  ${[560,1040].map(x=>`<g class="layer" data-d="16"><rect x="${x-90}" y="540" width="180" height="22" rx="4" fill="#3b1e12"/><rect x="${x-80}" y="562" width="10" height="34" fill="#3b1e12"/><rect x="${x+70}" y="562" width="10" height="34" fill="#3b1e12"/><ellipse cx="${x-30}" cy="536" rx="22" ry="8" fill="#c9a35a"/><ellipse cx="${x+34}" cy="536" rx="18" ry="7" fill="#e7e1d1"/></g>`).join('')}`},
+ escape:{name:'驪山小路・逃回霸上（清晨）',tint:'#fff0d6',sky:['#a6d4ec','#fde6b8'],draw:()=>`
+  <circle cx="1240" cy="200" r="70" fill="#ffe9a8"/>
+  <path class="layer" data-d="6" d="M0 430 L260 250 L470 380 L700 220 L940 380 L1180 260 L1600 420 V900 H0Z" fill="#8fb0b8"/>
+  <path class="layer" data-d="12" d="M0 540 L300 400 L560 500 L820 380 L1120 500 L1400 410 L1600 480 V900 H0Z" fill="#5f8f5c"/>
+  ${[90,240,1330,1480,1560].map((x,i)=>`<g class="layer" data-d="18"><rect x="${x-8}" y="${470+i%2*20}" width="16" height="150" fill="#5a3e28"/><circle cx="${x}" cy="${450+i%2*20}" r="${70-i*4}" fill="${i%2?'#3f7a45':'#4f8f50'}"/></g>`).join('')}
+  <path d="M0 620 Q800 560 1600 620 V900 H0Z" fill="#b99364"/><path d="M200 900 Q700 640 1500 620" stroke="#d7b688" stroke-width="80" fill="none" opacity=".6"/>`},
+ xianyang:{name:'咸陽城外・項羽大營',tint:'#ffe8d2',sky:['#e9a77a','#fbe4c2'],draw:()=>`
+  <g class="layer" data-d="5" opacity=".7">${[[280,190,240],[700,150,280],[1180,210,230]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.32}" fill="#9a8a88"/>`).join('')}</g>
+  <path class="layer" data-d="7" d="M0 470 L220 380 L430 440 L640 360 L900 440 L1160 370 L1400 430 L1600 390 V900 H0Z" fill="#b59a8c" opacity=".8"/>
+  <g class="layer" data-d="10"><rect x="540" y="330" width="520" height="150" fill="#7a5040"/><path d="M490 340 L800 240 L1110 340Z" fill="#4a3028"/><path d="M590 285 L800 190 L1010 285Z" fill="#5a3a30"/>${[580,680,780,880,980].map(x=>`<rect x="${x}" y="360" width="34" height="120" fill="#3a2620"/>`).join('')}
+   <path d="M690 250 Q710 170 680 110 Q760 160 735 250Z" fill="#ff8a3a" opacity=".85"/><path d="M900 260 Q930 200 905 150 Q960 200 945 260Z" fill="#ffb25a" opacity=".85"/>
+   <path d="M700 110 Q660 40 720 0" stroke="#8a7a78" stroke-width="40" fill="none" opacity=".5" stroke-linecap="round"/></g>
+  <path class="layer" data-d="13" d="M0 560 L300 520 L640 550 L980 515 L1300 550 L1600 525 V900 H0Z" fill="#a99068"/>
+  <rect y="610" width="1600" height="290" fill="#d4b483"/><rect y="610" width="1600" height="18" fill="#b8955f"/>
+  ${[0,1,2,3,4,5,6,7,8].map(i=>`<line x1="${i*200}" y1="628" x2="${i*200-120}" y2="900" stroke="#c09e6c" stroke-width="3"/>`).join('')}
+  ${[150,1450].map(x=>`<g class="layer" data-d="18"><path d="M${x-120} 620 L${x} 470 L${x+120} 620Z" fill="#3f4a5e"/><path d="M${x} 470 L${x+120} 620 L${x+20} 620Z" fill="#2c3445"/><line x1="${x}" y1="470" x2="${x}" y2="390" stroke="#3a2a1a" stroke-width="6"/><path d="M${x} 394 L${x+64} 406 L${x} 430Z" fill="#1d1d24"/><text x="${x+20}" y="420" font-size="20" fill="#e0a526" font-family="serif">楚</text></g>`).join('')}`},
+ zhandao:{name:'秦嶺棧道',tint:'#f3f8ff',sky:['#8fc5ea','#e6f4fc'],draw:()=>`
+  <circle cx="1280" cy="150" r="60" fill="#fff6cf"/>
+  <path class="layer" data-d="5" d="M0 420 L200 210 L380 370 L600 170 L820 350 L1040 190 L1260 370 L1460 230 L1600 320 V900 H0Z" fill="#a9c2d2"/>
+  <g class="layer" data-d="7" fill="#fff" opacity=".7">${[[300,380,260],[900,340,300],[1400,400,220]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="40"/>`).join('')}</g>
+  <path class="layer" data-d="11" d="M0 250 Q300 200 560 270 Q820 210 1100 260 Q1350 210 1600 250 V650 H0Z" fill="#8f7c60"/>
+  ${[300,360,420,480,540].map((y,i)=>`<path d="M0 ${y} Q400 ${y-30} 800 ${y+10} Q1200 ${y-30} 1600 ${y}" stroke="#76664c" stroke-width="5" fill="none" opacity=".6"/>`).join('')}
+  ${[120,420,760,1100,1420].map(x=>`<g class="layer" data-d="11"><rect x="${x}" y="300" width="70" height="40" rx="10" fill="#5f8a4f"/></g>`).join('')}
+  <rect y="690" width="1600" height="210" fill="#6f95a6"/><path d="M0 800 Q400 770 800 810 Q1200 840 1600 790" stroke="#d8eef5" stroke-width="10" fill="none" opacity=".7"/>
+  ${[60,260,460,660,860,1060,1260,1460].map(x=>`<path d="M${x} 640 L${x+70} 700" stroke="#6b4a26" stroke-width="12"/>`).join('')}
+  <rect y="610" width="1600" height="40" fill="#b07a40"/>${Array.from({length:40},(_,i)=>`<line x1="${i*40}" y1="610" x2="${i*40}" y2="650" stroke="#8a5a2a" stroke-width="3"/>`).join('')}
+  <rect y="575" width="1600" height="8" fill="#7a5028"/>${Array.from({length:17},(_,i)=>`<rect x="${i*100}" y="575" width="10" height="40" fill="#7a5028"/>`).join('')}`},
+ hanzhong:{name:'漢中軍營外・夜晚小溪',tint:'#eef1ff',sky:['#4f6fa8','#b6c8e6'],draw:()=>`
+  <circle cx="1220" cy="170" r="72" fill="#fffbe6"/><circle cx="1220" cy="170" r="120" fill="#fffbe6" opacity=".18"/>
+  ${[[200,90],[420,160],[760,70],[980,130],[1460,90]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="#fff"/>`).join('')}
+  <path class="layer" data-d="5" d="M0 440 L240 260 L460 400 L700 230 L940 390 L1160 270 L1400 400 L1600 300 V900 H0Z" fill="#6f84ad"/>
+  <path class="layer" data-d="10" d="M0 540 L280 450 L560 520 L840 440 L1120 520 L1400 460 L1600 500 V900 H0Z" fill="#577a6a"/>
+  ${[160,360].map(x=>`<g class="layer" data-d="15"><path d="M${x-100} 600 L${x} 480 L${x+100} 600Z" fill="#e8e2d2"/><path d="M${x} 480 L${x+100} 600 L${x+20} 600Z" fill="#c7bfac"/><path d="M${x-16} 600 L${x} 550 L${x+16} 600Z" fill="#ffcf6a"/></g>`).join('')}
+  <rect y="600" width="1600" height="300" fill="#7f9a6a"/>
+  <path d="M900 600 Q1000 700 940 900 L1180 900 Q1220 720 1080 600Z" fill="#8fb6d8"/><path d="M960 650 Q1040 740 1000 880" stroke="#fffbe6" stroke-width="6" fill="none" opacity=".7"/>
+  <path d="M0 760 Q500 700 1600 740" stroke="#b9a37a" stroke-width="60" fill="none" opacity=".55"/>`},
+ baijiang:{name:'南鄭・拜將壇',tint:'#fff7e6',sky:['#9fd2f2','#fdf2d4'],draw:()=>`
+  <path class="layer" data-d="5" d="M0 420 L240 280 L470 380 L720 260 L960 380 L1200 270 L1600 400 V900 H0Z" fill="#9fbad0"/>
+  <g class="layer" data-d="9"><path d="M520 560 L600 470 H1000 L1080 560Z" fill="#b5926a"/><path d="M600 470 L660 410 H940 L1000 470Z" fill="#c9a77c"/><path d="M660 410 L700 370 H900 L940 410Z" fill="#dcbf94"/>
+   ${[560,640,960,1040].map((x,i)=>`<rect x="${x}" y="${300+(i%2)*20}" width="8" height="${260-(i%2)*20}" fill="#5a3a1a"/><path d="M${x+8} ${304+(i%2)*20} L${x+80} ${320+(i%2)*20} L${x+8} ${350+(i%2)*20}Z" fill="#c0392b"/>`).join('')}
+   <rect x="770" y="300" width="60" height="70" fill="#c0392b"/><text x="800" y="348" text-anchor="middle" font-size="34" fill="#fff" font-family="serif">漢</text></g>
+  <path class="layer" data-d="12" d="M0 570 L400 540 L800 560 L1200 540 L1600 570 V900 H0Z" fill="#9a8a5e"/>
+  ${[0,1].map(s=>`<g class="layer" data-d="14">${Array.from({length:7},(_,i)=>{const x=s?1080+i*70:60+i*70;return `<rect x="${x}" y="545" width="22" height="50" rx="8" fill="#8e3a2a"/><circle cx="${x+11}" cy="538" r="10" fill="#4a4f55"/><line x1="${x+20}" y1="470" x2="${x+20}" y2="595" stroke="#6b5a3a" stroke-width="3"/>`}).join('')}</g>`).join('')}
+  <rect y="610" width="1600" height="290" fill="#cdb07c"/><rect y="610" width="1600" height="14" fill="#b39462"/>`},
+ xingyang:{name:'滎陽城內・城門前',tint:'#fdf0df',sky:['#c8b6dc','#f8e4c6'],draw:()=>`
+  <g class="layer" data-d="5" opacity=".6">${[[300,160],[1200,140]].map(([x,y])=>`<path d="M${x} 400 Q${x-40} ${y+100} ${x+20} ${y}" stroke="#8a7a7a" stroke-width="50" fill="none" stroke-linecap="round"/>`).join('')}</g>
+  <g class="layer" data-d="9"><rect y="330" width="1600" height="280" fill="#a3896a"/>${Array.from({length:20},(_,i)=>`<rect x="${i*84}" y="300" width="52" height="36" fill="#a3896a"/>`).join('')}
+   ${[360,420,480,540].map(y=>`<line x1="0" y1="${y}" x2="1600" y2="${y}" stroke="#8c7356" stroke-width="3"/>`).join('')}
+   <rect x="660" y="230" width="280" height="100" fill="#7a3a2a"/><path d="M620 240 L800 170 L980 240Z" fill="#3a2a24"/><path d="M700 610 V470 Q800 400 900 470 V610Z" fill="#3a2a1a"/>
+   ${[200,520,1080,1400].map(x=>`<line x1="${x}" y1="300" x2="${x}" y2="220" stroke="#4a3626" stroke-width="5"/><path d="M${x} 224 L${x+56} 236 L${x} 258Z" fill="#c0392b"/>`).join('')}</g>
+  <rect y="610" width="1600" height="290" fill="#c8aa7c"/>${[0,1,2,3,4,5,6,7].map(i=>`<line x1="${i*220}" y1="610" x2="${i*220-80}" y2="900" stroke="#b39466" stroke-width="3"/>`).join('')}
+  ${[260,1340].map(x=>`<g class="layer" data-d="16"><ellipse cx="${x}" cy="640" rx="56" ry="20" fill="#8a6a3a"/><rect x="${x-40}" y="600" width="80" height="44" rx="10" fill="#b08a52"/><text x="${x}" y="630" text-anchor="middle" font-size="22" fill="#5a3a1a" font-family="serif">糧</text></g>`).join('')}`},
+ guangwu:{name:'廣武澗・兩軍對峙',tint:'#f4f6f8',sky:['#b8c9d8','#f1f4f6'],draw:()=>`
+  <g class="layer" data-d="5" fill="#fff" opacity=".7">${[[260,140,240],[820,110,300],[1360,160,240]].map(([x,y,r])=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.25}"/>`).join('')}</g>
+  <path class="layer" data-d="6" d="M0 420 L260 300 L520 380 L800 290 L1080 380 L1340 300 L1600 400 V900 H0Z" fill="#a7b8c4"/>
+  <g class="layer" data-d="10"><path d="M0 380 Q300 340 640 420 L700 900 H0Z" fill="#8f7a5a"/><path d="M1600 380 Q1300 340 960 420 L900 900 H1600Z" fill="#8a7656"/>
+   <rect x="60" y="330" width="420" height="60" fill="#a58c64"/>${Array.from({length:7},(_,i)=>`<rect x="${60+i*62}" y="312" width="36" height="22" fill="#a58c64"/>`).join('')}
+   <rect x="1120" y="330" width="420" height="60" fill="#9e8660"/>${Array.from({length:7},(_,i)=>`<rect x="${1120+i*62}" y="312" width="36" height="22" fill="#9e8660"/>`).join('')}
+   ${[140,300,440].map(x=>`<line x1="${x}" y1="320" x2="${x}" y2="250" stroke="#4a3626" stroke-width="5"/><path d="M${x} 254 L${x+52} 264 L${x} 286Z" fill="#c0392b"/><text x="${x+16}" y="278" font-size="16" fill="#fff" font-family="serif">漢</text>`).join('')}
+   ${[1180,1320,1470].map(x=>`<line x1="${x}" y1="320" x2="${x}" y2="250" stroke="#4a3626" stroke-width="5"/><path d="M${x} 254 L${x-52} 264 L${x} 286Z" fill="#1d1d24"/><text x="${x-38}" y="278" font-size="16" fill="#e0a526" font-family="serif">楚</text>`).join('')}</g>
+  <path d="M640 420 Q800 520 960 420 L920 900 H680Z" fill="#4f6f80"/><path d="M760 560 Q800 700 780 900" stroke="#cfe3ec" stroke-width="8" fill="none" opacity=".7"/>
+  <path d="M0 610 H660 L690 900 H0Z" fill="#b49a6e"/><path d="M1600 610 H940 L910 900 H1600Z" fill="#ad9468"/>`},
+ gaixia:{name:'垓下・楚營被圍（冬夜）',tint:'#eef2ff',sky:['#56679a','#e9b48a'],draw:()=>`
+  ${[[180,80],[520,130],[900,60],[1300,110]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="#fff"/>`).join('')}
+  <path class="layer" data-d="5" d="M0 450 L300 360 L620 420 L940 350 L1260 420 L1600 370 V900 H0Z" fill="#8c98bc"/>
+  <g class="layer" data-d="9">${Array.from({length:16},(_,i)=>`<g><ellipse cx="${50+i*100}" cy="470" rx="26" ry="8" fill="#ffb24d66"/><path d="M${40+i*100} 470 L${60+i*100} 470 L${50+i*100} 446Z" fill="#ff9a3a"/></g>`).join('')}</g>
+  <g class="layer" data-d="13">${[420,620,820,1020,1220].map(x=>`<path d="M${x-80} 570 L${x} 470 L${x+80} 570Z" fill="#3f4a5e"/><path d="M${x} 470 L${x+80} 570 L${x+16} 570Z" fill="#2c3445"/>`).join('')}
+   <line x1="820" y1="470" x2="820" y2="390" stroke="#3a2a1a" stroke-width="6"/><path d="M820 394 L884 406 L820 430Z" fill="#1d1d24"/><text x="840" y="420" font-size="20" fill="#e0a526" font-family="serif">楚</text></g>
+  <rect y="600" width="1600" height="300" fill="#e8eef8"/><path d="M0 600 Q400 580 800 600 Q1200 620 1600 595 V640 H0Z" fill="#d4ddee"/>
+  ${[300,1300].map(x=>`<g><ellipse cx="${x}" cy="660" rx="70" ry="16" fill="#ffb24d55"/><path d="M${x-26} 660 L${x+26} 660 L${x} 610Z" fill="#ff8a1e"/><path d="M${x-12} 660 L${x+12} 660 L${x} 628Z" fill="#ffe08a"/></g>`).join('')}`},
+ wujiang:{name:'烏江邊（黃昏）',tint:'#fff0dc',sky:['#f0a06a','#fde4bc'],draw:()=>`
+  <circle cx="1240" cy="330" r="90" fill="#ffe2a0"/>
+  <path class="layer" data-d="5" d="M0 430 L280 350 L560 400 L860 340 L1160 400 L1600 360 V900 H0Z" fill="#b9919a" opacity=".8"/>
+  <rect class="layer" data-d="8" y="440" width="1600" height="170" fill="#d79a6a"/><path class="layer" data-d="8" d="M0 500 Q400 480 800 505 Q1200 525 1600 495" stroke="#ffe7b8" stroke-width="6" fill="none"/>
+  <g class="layer" data-d="12"><path d="M1040 520 Q1140 560 1260 520 L1240 545 Q1140 570 1060 545Z" fill="#5a3a1a"/><line x1="1150" y1="530" x2="1150" y2="450" stroke="#4a2c16" stroke-width="4"/></g>
+  <rect y="600" width="1600" height="300" fill="#c9a46e"/>
+  ${Array.from({length:22},(_,i)=>`<path d="M${i*75} 640 q-6 -70 6 -120" stroke="#a7843c" stroke-width="5" fill="none"/><path d="M${i*75+20} 640 q8 -60 -4 -100" stroke="#b9974a" stroke-width="4" fill="none"/>`).join('')}`},
+};
+function sceneSVG(k){const s=SC[k];return `<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sky${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${s.sky[0]}"/><stop offset="1" stop-color="${s.sky[1]}"/></linearGradient></defs><rect width="1600" height="900" fill="url(#sky${k})"/>${s.draw()}</svg>`}
+
+/* ===== 劇本 ===== */
+const ACTS=[
+ {name:'第一幕　鴻門宴',year:'西元前206年',steps:[
+  {sc:'bashang'},
+  {w:'',t:'西元前206年，秦朝滅亡了。你，劉邦，比項羽先一步打進關中，大軍駐紮在霸上。'},
+  {w:'',t:'可是項羽帶著四十萬大軍來到鴻門，離你只有四十里。你的兵只有十萬。'},
+  {w:'zhangliang',t:'主公，大事不好！項羽的叔父項伯連夜跑來找我，說項羽明天一早就要攻打我們！'},
+  {w:'xiangbo',t:'子房以前救過我的命，我才冒險來報信。你們快想辦法吧！'},
+  {w:'liubang',t:'這可怎麼辦？我們打得過項羽嗎……'},
+  {ask:'項伯就在帳外，你要怎麼做？',w:'xiangbo',o:[
+   {t:'請項伯進帳喝酒，跟他結為兒女親家，請他回去替你說好話',m:5,s:10,r:'項伯答應回去勸項羽，還提醒你：「明天一定要親自去鴻門道歉。」'},
+   {t:'連夜整軍備戰，明天跟項羽拚了',m:-5,s:-10,r:'十萬對四十萬，士兵們聽了都很害怕，有人偷偷逃走。'},
+   {t:'趁天黑丟下軍隊，自己先逃走',m:-15,s:-15,r:'消息傳開，百姓和士兵都覺得你靠不住。'}]},
+  {sc:'hongmen'},
+  {w:'',t:'第二天清晨，你只帶張良、樊噲和一百多名騎兵來到鴻門。項羽坐在上位，謀士范增坐在一旁。'},
+  {w:'xiangyu',t:'劉邦！聽說你想在關中當王，還派兵守住函谷關，不讓我進來，是不是？'},
+  {ask:'項羽很生氣，你要怎麼回答？',w:'xiangyu',o:[
+   {t:'低頭道歉：「我和將軍一起打秦朝，沒想到先進了關。我封好倉庫等將軍來，是小人在挑撥。」',m:10,s:5,r:'項羽臉色緩和下來，脫口說出：「是你的手下曹無傷說的。」還留你一起喝酒。'},
+   {t:'據理力爭：「懷王約定先入關中的人當王，我本來就該當關中王！」',m:-10,s:-5,r:'項羽大怒拍桌，范增在旁邊冷笑。'},
+   {t:'跪地求饒，把秦朝的寶物全部獻上，只求不要殺我',m:-5,s:-10,r:'項羽看不起你，跟來的士兵也覺得很丟臉。'}]},
+  {w:'',t:'酒席上，范增好幾次舉起身上的玉玦，暗示項羽動手，項羽卻都沒有回應。'},
+  {w:'fanzeng',t:'（小聲）項莊，你進去舞劍助興，找機會把劉邦殺了！'},
+  {w:'xiangzhuang',t:'軍中沒什麼娛樂，請讓我舞劍給大家助興！'},
+  {w:'',t:'項伯也拔劍一起舞，用身體擋住你。但項莊的劍光越來越近……'},
+  {ask:'情況危急，你要怎麼做？',w:'xiangzhuang',o:[
+   {t:'用眼神示意張良，請他到帳外找樊噲',m:5,s:10,r:'樊噲拿著盾牌闖進大帳，瞪著項羽。項羽反而稱讚他：「真是壯士！」'},
+   {t:'自己也拔出劍，跟項莊一起對舞',m:-5,s:-10,r:'兩把劍越舞越近，范增在旁邊大喊：「就是現在！」'},
+   {t:'坐著不動，假裝沒看見',m:-5,s:-5,r:'項莊的劍好幾次差點碰到你，你嚇出一身冷汗。'}]},
+ ],
+ high:[
+  {w:'fankuai',t:'我連死都不怕，還怕喝一杯酒嗎？我們沛公先入關，封好倉庫等大王來，大王卻想聽小人的話害他！'},
+  {w:'xiangyu',t:'……坐吧。'},
+  {w:'',t:'你藉口去上廁所，帶著樊噲從驪山小路逃回霸上，留下張良替你善後。'},
+  {sc:'escape'},
+  {w:'zhangliang',t:'我已經把白璧獻給項羽，把玉斗送給范增。范增氣得把玉斗摔碎了！'},
+  {w:'',t:'范增嘆氣說：「這小子不值得一起謀大事！將來奪走項王天下的，一定是劉邦。」'},
+  {w:'liubang',t:'好險！回營後，我第一件事就是處置那個告密的曹無傷。'}],
+ mid:[
+  {w:'',t:'你找機會溜出大帳，從驪山小路逃回霸上。'},
+  {sc:'escape'},
+  {w:'zhangliang',t:'主公平安就好。不過項羽已經對你起了疑心，范增一定還會再出手。'},
+  {w:'',t:'你保住了性命，但漢軍士氣受到打擊，下一幕會更難。'}],
+ low:[
+  {w:'fanzeng',t:'劉邦心虛了！大王，不能再放過他！'},
+  {w:'',t:'項羽終於點頭。大帳外的楚軍把你團團圍住，你沒能回到霸上。'}],
+ win:'你平安逃出鴻門宴！', mid_t:'驚險過關', over:'劉邦被困在鴻門。漢朝沒有機會出現了……',
+ facts:'史實小知識：鴻門宴記在司馬遷《史記・項羽本紀》，項伯報信、范增舉玉玦、項莊舞劍、樊噲闖帳、范增摔玉斗都是史書寫的。成語「項莊舞劍，意在沛公」就是從這裡來的。'},
+
+ {name:'第二幕　漢王與棧道',year:'西元前206年',steps:[
+  {sc:'xianyang'},
+  {w:'',t:'鴻門宴之後，項羽帶兵進入咸陽，殺了秦王子嬰，還放火燒了秦朝的宮殿，大火燒了三個月都沒熄。'},
+  {w:'',t:'項羽自稱「西楚霸王」，把天下分給十八個諸侯王。'},
+  {w:'xiangyu',t:'劉邦，你就到又遠又偏的巴、蜀去當「漢王」吧！'},
+  {w:'zhangliang',t:'主公，巴蜀太偏僻了。項伯先生跟我們有交情，也許能請他幫忙。'},
+  {ask:'你想多要一塊比較好的土地「漢中」，要怎麼做？',w:'zhangliang',o:[
+   {t:'請張良把金子和珍珠送給項伯，請他向項羽說情',m:5,s:10,r:'項伯替你說好話，項羽點頭，把漢中也給了你。'},
+   {t:'直接去找項羽理論：「關中本來就該是我的！」',m:-5,s:-10,r:'項羽冷冷看著你，范增在旁邊說：「這個人果然不服氣。」'},
+   {t:'什麼都不說，乖乖去巴蜀',m:0,s:-5,r:'你保住平安，可是士兵們覺得前途一片灰暗。'}]},
+  {sc:'bashang'},
+  {w:'liubang',t:'項羽太過分了！我先進關中，他卻把我趕到山裡。我要跟他拚了！'},
+  {w:'xiaohe',t:'主公，現在我們打不過項羽，硬拚只會白白送死。'},
+  {w:'xiaohe',t:'不如先到漢中當王，照顧好百姓、找來有本事的人，再回頭爭天下。'},
+  {ask:'你很生氣，要聽蕭何的話嗎？',w:'xiaohe',o:[
+   {t:'先忍下這口氣，聽蕭何的話，到漢中好好準備',m:10,s:5,r:'大家鬆了一口氣。蕭何帶上從秦朝宮中搶救出來的地圖和戶口資料，準備治理漢中。'},
+   {t:'馬上點兵，去找項羽決一死戰',m:-10,s:-10,r:'周勃、灌嬰、樊噲都跟著蕭何一起勸你，大家都覺得你太衝動了。'},
+   {t:'整天生悶氣，誰的話都不聽',m:-5,s:-5,r:'營裡氣氛很差，有士兵開始偷偷收拾行李。'}]},
+  {sc:'zhandao'},
+  {w:'',t:'項羽只讓你帶三萬士兵。你們走在懸崖邊用木頭架起的「棧道」上，前往漢中。'},
+  {w:'zhangliang',t:'主公，我要回韓國去了，只能送你到這裡。'},
+  {w:'zhangliang',t:'臨走前我有個建議：走過的棧道，全部燒掉。'},
+  {w:'liubang',t:'燒掉？那我們以後怎麼回去？'},
+  {ask:'張良要你燒掉棧道，你怎麼決定？',w:'zhangliang',o:[
+   {t:'燒掉！讓項羽相信我不會回去，也防止敵人從後面偷襲',m:10,s:5,r:'棧道冒起濃煙。消息傳到項羽那裡，他放心地回到東方的彭城。'},
+   {t:'留著棧道，以後回去比較方便',m:-5,s:0,r:'項羽聽說了，懷疑你想回來，派人盯著漢中。'},
+   {t:'不但不燒，還派人把棧道修得更寬',m:-10,s:-5,r:'項羽大怒：「劉邦果然想回關中！」范增勸他派兵來攻打。'}]},
+ ],
+ high:[
+  {w:'',t:'項羽聽說棧道燒了，放心地回到彭城。'},
+  {w:'xiaohe',t:'主公，漢中有糧、有人，我們可以慢慢變強了。'},
+  {w:'liubang',t:'好！可是，我們還缺一位會帶兵打仗的大將。'}],
+ mid:[
+  {w:'',t:'你到了漢中，但一路上很多將士想家，偷偷逃回東方。'},
+  {w:'liubang',t:'人越來越少了……得想辦法留住人才。'}],
+ low:[
+  {w:'',t:'項羽派兵追來，漢軍還沒到漢中的都城南鄭，士兵就逃走了一大半。'},
+  {w:'liubang',t:'人都跑光了，我這個漢王還能做什麼……'}],
+ win:'順利成為漢王！', mid_t:'勉強到了漢中', over:'漢軍在半路散了，劉邦再也回不了關中……',
+ facts:'史實小知識：項羽封劉邦為漢王、張良送禮給項伯要到漢中、蕭何收好秦朝的地圖和戶口資料、張良勸劉邦燒掉棧道，都記在《史記》和《漢書》。'},
+
+ {name:'第三幕　蕭何追韓信',year:'西元前206年',steps:[
+  {sc:'hanzhong'},
+  {w:'',t:'到了漢中，許多將士想家，一個接一個逃走。'},
+  {w:'',t:'有一天，有人慌張來報告：「丞相蕭何也逃走了！」'},
+  {w:'liubang',t:'什麼？連蕭何都丟下我？這就像砍掉我的左右手！'},
+  {w:'',t:'過了一兩天，蕭何滿身灰塵地回來了。'},
+  {w:'xiaohe',t:'主公，我不是逃走，我是去追一個人。他叫韓信。'},
+  {ask:'蕭何說他去追韓信，你怎麼回應？',w:'xiaohe',o:[
+   {t:'請蕭何坐下，仔細說說韓信有什麼本事',m:10,s:5,r:'蕭何說：「一般的將領很容易找到，韓信卻是天下無雙的人才。主公想爭天下，非他不可！」'},
+   {t:'罵他：「逃走的將軍有十幾個你都不追，偏偏去追一個小官？」',m:0,s:0,r:'這句話史書上真的有記載。蕭何沒有放棄，繼續說服你。'},
+   {t:'不相信蕭何，把他關起來',m:-15,s:-10,r:'大家都嚇壞了。連最忠心的丞相都被關，誰還敢說真話？'}]},
+  {w:'',t:'韓信年輕時很窮，曾經被市場上的流氓逼著從胯下爬過去，所以很多人看不起他。'},
+  {w:'xiaohe',t:'主公如果只想一輩子當漢中王，不需要韓信；如果想爭天下，就一定要重用他。'},
+  {ask:'你要給韓信什麼職位？',w:'xiaohe',o:[
+   {t:'拜韓信為「大將軍」，讓他指揮全軍',m:5,s:10,r:'蕭何高興地說：「太好了！」'},
+   {t:'封他當普通將軍試試看',m:-5,s:-5,r:'蕭何搖頭：「只當普通將軍，韓信還是會走的。」'},
+   {t:'讓他繼續管糧食就好',m:-10,s:-10,r:'韓信嘆了一口氣，晚上又收拾行李準備離開。'}]},
+  {sc:'baijiang'},
+  {w:'',t:'你本來想直接叫韓信進來宣布。蕭何卻說：「這樣就像叫小孩子一樣，韓信會走的。」'},
+  {w:'',t:'於是你選了好日子、齋戒沐浴、築起高高的拜將壇，在全軍面前拜韓信為大將軍。將士們都嚇了一大跳。'},
+  {w:'hanxin',t:'大王，項羽雖然勇猛，卻不肯把功勞分給部下；他打下城池常常屠殺，百姓都怕他、恨他。'},
+  {w:'hanxin',t:'關中的百姓都記得您入關時「約法三章」，很希望您回去當王。'},
+  {ask:'韓信說可以往東打回關中了，你要怎麼出兵？',w:'hanxin',o:[
+   {t:'照韓信的計畫，從一條小路「故道」悄悄出兵，偷襲關中的雍王章邯',m:5,s:10,r:'章邯完全沒想到，漢軍突然出現在陳倉！'},
+   {t:'從原路大張旗鼓地衝出去',m:-5,s:-10,r:'敵人早就在出口等著，漢軍損失慘重。'},
+   {t:'再等幾年，等項羽犯錯再說',m:-5,s:-5,r:'士兵們越來越想家，又有人逃走了。'}]},
+ ],
+ high:[
+  {w:'',t:'同一年八月，漢軍從故道殺出，在陳倉打敗章邯，很快就拿下了關中。'},
+  {w:'hanxin',t:'大王，關中已經是我們的了。下一步，就是往東跟項羽一決勝負！'},
+  {w:'liubang',t:'有蕭何管後方，有韓信帶兵，我不怕了！'}],
+ mid:[
+  {w:'',t:'漢軍打回關中，但花了很多力氣，傷亡不小。'},
+  {w:'xiaohe',t:'主公，糧食和士兵我來補。不過接下來的仗會更辛苦。'}],
+ low:[
+  {w:'',t:'韓信覺得在這裡沒有前途，悄悄離開了漢中。'},
+  {w:'liubang',t:'沒有大將，我們永遠被關在這片大山裡了……'}],
+ win:'得到大將韓信！', mid_t:'打回關中，但很辛苦', over:'韓信走了，漢軍被困在漢中……',
+ facts:'史實小知識：蕭何追韓信、「國士無雙」、築壇拜將、從故道偷襲章邯，都記在《史記》。「月下追韓信」的「月下」，還有「明修棧道，暗度陳倉」這句話，是後來戲曲和小說加上去的說法。'},
+
+ {name:'第四幕　楚漢對峙',year:'西元前204～前203年',steps:[
+  {sc:'xingyang'},
+  {w:'',t:'接下來幾年，漢軍和楚軍打得難分難解。在一次大敗中，你的父親劉太公和妻子呂雉被楚軍抓走了。'},
+  {w:'',t:'西元前204年，項羽把你圍困在滎陽城，城裡的糧食快吃完了。'},
+  {w:'chenping',t:'大王，項羽身邊真正有本事的只有范增幾個人。項羽很多疑，我們可以讓他們互相猜忌。'},
+  {ask:'陳平提出「反間計」，你要怎麼做？',w:'chenping',o:[
+   {t:'交給陳平四萬斤黃金，讓他派人到楚軍散播謠言，說范增偷偷跟漢軍來往',m:10,s:5,r:'項羽開始懷疑范增，不再聽他的話。范增氣得辭職回家，在半路上病死了。'},
+   {t:'派人向項羽求和，什麼條件都答應',m:-5,s:-10,r:'范增對項羽說：「現在正是消滅劉邦的好機會！」楚軍攻得更猛了。'},
+   {t:'打開城門，跟楚軍正面決戰',m:-10,s:-10,r:'城裡的士兵又餓又累，一下子就被打退了。'}]},
+  {sc:'guangwu'},
+  {w:'',t:'西元前203年，兩軍隔著廣武的山澗對峙了好幾個月。楚軍的糧食越來越少，項羽很著急。'},
+  {w:'xiangyu',t:'劉邦！快投降，不然我就把你父親放進大鍋裡煮了！'},
+  {ask:'項羽用你的父親威脅你，你要怎麼回答？',w:'xiangyu',o:[
+   {t:'冷靜地說：「我們結拜過兄弟，我父親就是你父親。你真要煮，也分我一碗湯吧！」',m:5,s:10,r:'項羽氣得要動手，項伯趕緊勸他：「殺了他父親也沒有用，只會讓天下人更恨你。」項羽只好作罷。'},
+   {t:'馬上投降，用天下換回父親',m:-10,s:-15,r:'漢軍將士全愣住了，大家辛苦打了這麼多年，全都白費了。'},
+   {t:'派一小隊人馬衝過山澗去搶人',m:-5,s:-5,r:'山澗又深又陡，士兵還沒衝過去就被楚軍射退。'}]},
+  {w:'xiangyu',t:'天下打了這麼多年，都是因為我們兩個。我們單挑，一決勝負吧！'},
+  {w:'liubang',t:'我寧可跟你比智慧，也不跟你比力氣！'},
+  {w:'',t:'你在陣前大聲列出項羽的十條罪狀。項羽大怒，埋伏的弓弩手一箭射中你的胸口！'},
+  {ask:'你胸口中箭，兩邊的士兵都在看，你要怎麼做？',w:'zhangliang',o:[
+   {t:'忍痛摸著腳大喊：「這傢伙射中我的腳趾了！」之後勉強起身到軍營巡視',m:5,s:10,r:'漢軍士兵以為你只受了小傷，都安心了。張良陪著你在營中走一圈，穩住軍心。'},
+   {t:'大喊：「我中箭了！快撤退！」',m:-5,s:-15,r:'漢軍以為你快不行了，陣腳大亂，楚軍趁機衝過來。'},
+   {t:'躲進帳篷，好幾天都不出來',m:-5,s:-5,r:'營裡謠言四起，大家都在猜你是不是已經死了。'}]},
+ ],
+ high:[
+  {w:'',t:'你慢慢養好傷，楚軍的糧食卻快吃完了。'},
+  {w:'xiangyu',t:'……好吧，我們講和。以鴻溝為界，西邊歸漢，東邊歸楚。'},
+  {w:'',t:'項羽放回了你的父親和妻子，帶兵往東撤退。'},
+  {w:'liubang',t:'父親，您受苦了！'}],
+ mid:[
+  {w:'',t:'你雖然撐住了，但傷勢很重，漢軍也很疲憊。'},
+  {w:'',t:'最後兩邊講和，以鴻溝為界。項羽放回了你的父親和妻子。'}],
+ low:[
+  {w:'xiangyu',t:'漢軍亂了！全軍進攻！'},
+  {w:'',t:'漢軍潰敗，你一路逃跑，再也組織不起反擊。'}],
+ win:'撐過最危險的對峙！', mid_t:'帶傷撐過對峙', over:'漢軍在廣武潰敗，天下落入項羽手中……',
+ facts:'史實小知識：陳平的反間計、項羽要煮劉太公、劉邦說「分我一杯羹」（一杯肉湯）、被射中胸口卻說「射中我的腳趾」、以鴻溝為界講和，都記在《史記》。'},
+
+ {name:'第五幕　垓下之戰',year:'西元前202年',steps:[
+  {sc:'guangwu'},
+  {w:'',t:'講和之後，項羽帶著又累又餓的楚軍往東走。你也準備回關中休息。'},
+  {w:'zhangliang',t:'大王，天下大半已經歸漢，楚軍又累又沒糧食。現在不追，就像養了一隻老虎，以後會害了自己！'},
+  {ask:'張良和陳平勸你追擊項羽，你要怎麼做？',w:'zhangliang',o:[
+   {t:'聽他們的，立刻調兵往東追',m:5,s:10,r:'漢軍掉頭追了上去，楚軍嚇了一跳。'},
+   {t:'既然講和了，就守約定回關中',m:0,s:-5,r:'項羽回到楚地，慢慢補充糧食和兵力。'},
+   {t:'等明年兵馬更多再說',m:-5,s:-10,r:'時間一天天過去，楚軍越來越有精神。'}]},
+  {w:'',t:'你追到固陵，約好一起出兵的韓信和彭越卻都沒有來。項羽回頭狠狠打了你一仗。'},
+  {w:'zhangliang',t:'韓信、彭越立了大功，卻還沒得到該有的土地。大王如果肯跟他們分天下，他們馬上就會來。'},
+  {ask:'韓信和彭越不肯來，你要怎麼辦？',w:'zhangliang',o:[
+   {t:'答應打敗項羽後，把大片土地封給他們',m:10,s:5,r:'韓信和彭越都說：「我們馬上出兵！」'},
+   {t:'寫信罵他們不守約定',m:-5,s:-10,r:'兩人更不高興，繼續按兵不動。'},
+   {t:'不靠他們，自己再跟項羽打一次',m:-10,s:-5,r:'漢軍又吃了敗仗，士兵越打越少。'}]},
+  {sc:'gaixia'},
+  {w:'',t:'各路大軍終於在垓下會合。韓信帶著三十萬大軍，把項羽的十萬楚軍層層包圍。'},
+  {w:'hanxin',t:'大王，楚軍被困住了。但項羽還是很勇猛，硬攻會死很多人。'},
+  {ask:'夜裡，你要怎麼讓楚軍失去鬥志？',w:'hanxin',o:[
+   {t:'讓漢軍在四面八方唱起楚地的歌',m:10,s:5,r:'楚軍士兵聽了都很想家。項羽驚訝地說：「漢軍已經佔領楚地了嗎？怎麼有這麼多楚國人！」'},
+   {t:'不等了，馬上全軍衝進楚營',m:-5,s:-5,r:'項羽拚死抵抗，雙方都死傷慘重。'},
+   {t:'撤掉一部分包圍，讓士兵休息',m:-10,s:-5,r:'項羽趁機帶兵衝了出去，往南方逃走。'}]},
+ ],
+ high:[
+  {w:'xiangyu',t:'力拔山兮氣蓋世，時不利兮騅不逝……虞姬啊虞姬，我該拿你怎麼辦？'},
+  {w:'yuji',t:'大王，不管怎樣，我都陪著你。'},
+  {w:'',t:'天還沒亮，項羽帶著八百名騎兵突圍，一路被追到烏江邊。'},
+  {sc:'wujiang'},
+  {w:'xiangyu',t:'是老天要亡我，不是我不會打仗！我沒有臉回去見江東的父老。'},
+  {w:'',t:'項羽不肯渡江，在烏江邊自刎，那年他三十一歲。'},
+  {w:'',t:'西元前202年，你在定陶即位當皇帝，建立了漢朝。'},
+  {w:'liubang',t:'出計謀，我不如張良；治國家、送糧食，我不如蕭何；帶兵打勝仗，我不如韓信。我能得天下，是因為我能用他們！'}],
+ mid:[
+  {w:'',t:'楚軍終於潰敗，項羽突圍後在烏江邊自刎。'},
+  {sc:'wujiang'},
+  {w:'liubang',t:'我當上了皇帝，但漢軍損失太大，天下要休養很久才能恢復。'}],
+ low:[
+  {w:'',t:'項羽衝出包圍，回到江東重新招兵。'},
+  {w:'xiangyu',t:'劉邦，我還會再回來的！'}],
+ win:'打敗項羽，建立漢朝！', mid_t:'贏了，但代價很大', over:'項羽逃回江東，楚漢之爭還沒結束……',
+ facts:'史實小知識：垓下被圍、「四面楚歌」、項羽唱〈垓下歌〉、烏江自刎、劉邦說自己不如張良蕭何韓信，都記在《史記》，但史書沒有寫唱楚歌是誰出的主意。虞姬唱歌回應後自刎，是後來的傳說；「十面埋伏」則是後來琵琶曲的說法。'},
+];
+const SAVEKEY='chuhan-rpg-v2';
+
+/* ===== 遊戲引擎 ===== */
+const $=id=>document.getElementById(id);
+const G={a:0,i:0,m:50,s:50,score:0,seq:null,phase:'main',start:null,partner:null,busy:false,done:[]};
+let wander={x:30,dir:1,on:false};
+function clamp(v){return Math.max(0,Math.min(100,v))}
+function setStats(){$('mBar').style.width=G.m+'%';$('sBar').style.width=G.s+'%';$('mVal').textContent=G.m;$('sVal').textContent=G.s}
+function toast(txt,good){const sp=document.createElement('span');sp.textContent=txt;sp.style.color=good?'#1f7a5c':'#b3261e';$('toast').appendChild(sp);setTimeout(()=>sp.remove(),2500)}
+function setScene(k){
+ const s=SC[k];G.scene=k;
+ const img=G.coverOn&&HAS['bg-hero']?'hero':(HAS['bg-'+k]?k:null);
+ $('bg').innerHTML=sceneSVG(k)+(img?`<img src="assets/bg-${img}.jpg" alt="">`:'');
+ $('tint').style.background=img?'transparent':s.tint;$('place').textContent=s.name;
+}
+function actor(id,side){
+ const el=document.createElement('div');el.className='who';el.dataset.id=id;
+ el.innerHTML=`<div class="shadow"></div><div class="body"><div class="${side==='r'?'flip':''}" style="height:100%">${figHTML(id)}</div></div><div class="tag">${P[id].n}</div>`;
+ return el;
+}
+function layout(partner){
+ const box=$('actors');
+ let hero=box.querySelector('[data-id=liubang]');
+ if(!hero){hero=actor('liubang','l');hero.style.left='30%';box.appendChild(hero)}
+ const old=box.querySelector('.who:not([data-id=liubang])');
+ if(partner){
+  wander.on=false;hero.classList.remove('walking');hero.style.left='28%';hero.querySelector('.body>div').className='';
+  if(!old||old.dataset.id!==partner){
+   if(old)old.remove();
+   const p=actor(partner,'r');p.style.left='72%';p.classList.add('enter-r');box.appendChild(p);
+  }
+ }else{
+  if(old)old.remove();
+  if(!wander.on){wander.on=true;wander.x=parseFloat(hero.style.left)||30;hero.classList.add('walking')}
+ }
+}
+setInterval(()=>{
+ if(!wander.on)return;const hero=$('actors').querySelector('[data-id=liubang]');if(!hero)return;
+ wander.x+=wander.dir*0.6;if(wander.x>82){wander.dir=-1}if(wander.x<14){wander.dir=1}
+ hero.style.left=wander.x+'%';hero.querySelector('.body>div').className=wander.dir<0?'flip':'';
+},80);
+function face(id){$('face').innerHTML=id?figHTML(id,true):'<span class="narr">旁白</span>';$('spk').textContent=id?P[id].n:'旁白'}
+function show(step){
+ stopVoice();$('opts').innerHTML='';$('ask').hidden=true;$('note').textContent='';$('next').hidden=false;
+ if(step.ask){
+  face(step.w);$('line').textContent='';layout(step.w);
+  $('ask').hidden=false;$('ask').textContent=step.ask;$('next').hidden=true;
+  G.ord=step.o.map((_,k)=>k);for(let j=G.ord.length-1;j>0;j--){const r=Math.floor(Math.random()*(j+1));[G.ord[j],G.ord[r]]=[G.ord[r],G.ord[j]]}
+  $('opts').innerHTML=G.ord.map((k,pos)=>{const o=step.o[k];return `<button class="opt${T.on?' locked':''}" data-k="${k}"><b>${pos+1}</b><span>${o.t}</span><span class="chips"></span></button>`}).join('');
+  G.cur=step;requestAnimationFrame(()=>{const r=$('opts').getBoundingClientRect();if(r.bottom>innerHeight)$('opts').scrollIntoView({block:'end',behavior:'smooth'})});if(T.on){T.votes={};T.gain={};T.maj=[];T.talked=false;T.phase='vote';renderPanel()}return;
+ }
+ face(step.w);$('line').textContent=step.t;
+ layout(step.w&&step.w!=='liubang'?step.w:(step.w==='liubang'?G.partner:null));
+ if(step.w&&step.w!=='liubang')G.partner=step.w;
+ if(!step.w)G.partner=null;
+ G.cur=step;
+}
+function pick(k){
+ $('toast').innerHTML='';$('whatif').hidden=true;const o=G.cur.o[k];
+ if(T.on){T.phase='idle';T.spk=(T.spk+1)%T.n;stopTimer();renderPanel()}G.m=clamp(G.m+o.m);G.s=clamp(G.s+o.s);G.score+=o.m+o.s;setStats();
+ toast(`民心 ${o.m>0?'+':''}${o.m}`,o.m>0);toast(`士氣 ${o.s>0?'+':''}${o.s}`,o.s>0);
+ G.cur={w:'',t:'結果：'+o.r};$('opts').innerHTML='';$('ask').hidden=true;$('next').hidden=false;
+ face('');$('line').textContent=G.cur.t;layout(G.cur.w==='' ? G.partner : null);
+}
+function advance(){
+ const A=ACTS[G.a];let list=G.phase==='main'?A.steps:A[G.phase];
+ G.i++;
+ while(G.i<list.length&&list[G.i].sc){setScene(list[G.i].sc);G.partner=null;layout(null);G.i++}
+ if(G.i<list.length){show(list[G.i]);return}
+ if(G.phase==='main'){
+  G.phase=G.score>=35?'high':G.score>=10?'mid':'low';
+  if(G.phase==='mid'){G.s=clamp(G.s-10);setStats();toast('士氣 -10（下一幕更難）',false)}
+  G.i=-1;advance();return;
+ }
+ endCard();
+}
+function startAct(a){
+ G.coverOn=false;T.phase='idle';$('whatif').hidden=true;G.a=a;G.i=-1;G.phase='main';G.score=0;G.start={m:G.m,s:G.s};G.partner=null;
+ $('actors').innerHTML='';$('actName').textContent=ACTS[a].name;closeOv();advance();
+}
+function rank(){const t=G.m+G.s;return t>=170?'甲上：天下歸心':t>=140?'甲：深得人心':t>=100?'乙：還算穩住':'丙：驚險得天下'}
+function save(o){if(o&&T.on)o.T={n:T.n,teams:T.teams,spk:T.spk};try{localStorage.setItem(SAVEKEY,JSON.stringify(o))}catch(e){}}
+function load(){try{return JSON.parse(localStorage.getItem(SAVEKEY)||'null')}catch(e){return null}}
+function actList(){return `<ul class="acts">${ACTS.map((A,k)=>{const d=G.done&&G.done[k]!=null;return `<li><b>${A.name.split('　')[0]}</b>${A.name.split('　')[1]}<small>${d?'✓ 得分 '+G.done[k]:A.year}</small></li>`}).join('')}</ul>`}
+function endCard(){
+ const A=ACTS[G.a];const lose=G.phase==='low';const last=G.a===ACTS.length-1;
+ if(lose){
+  openOv(`<div class="card over"><h2>遊戲結束</h2><p class="big">${A.over}</p>${T.on?'<p>各組的分數都還在，重玩這一幕繼續累積。</p>':''}<p>本幕得分 ${G.score}。想一想：哪一個選擇讓情況變糟了？史書上的劉邦又是怎麼做的？</p><p class="note">${A.facts}</p><div class="ctrl"><button class="btn main" data-act="retry">重玩這一幕</button><button class="btn soft" data-act="cover">回封面</button></div></div>`);
+  return;
+ }
+ G.done[G.a]=G.score;
+ if(last){
+  save(null);
+  const total=G.done.reduce((x,y)=>x+(y||0),0);
+  openOv(`<div class="card win"><h2>恭喜通關：${G.phase==='high'?A.win:A.mid_t}</h2><p class="big">最後民心 ${G.m}・漢軍士氣 ${G.s}</p><p class="big">評等：${rank()}</p><p>五幕總得分 ${total}</p>${T.on?rankHTML():''}${actList()}<p class="note">${A.facts}</p><div class="ctrl"><button class="btn main" data-act="start">從第一幕重新開始</button><button class="btn soft" data-act="retry">重玩這一幕</button><button class="btn soft" data-act="cover">回封面</button></div></div>`);
+  return;
+ }
+ save({a:G.a+1,m:G.m,s:G.s,done:G.done});
+ const nx=ACTS[G.a+1];
+ openOv(`<div class="card"><h2>${G.phase==='high'?A.win:A.mid_t}</h2><p class="big">民心 ${G.m}・漢軍士氣 ${G.s}</p><p>本幕得分 ${G.score}${G.phase==='mid'?'（中分路線：士氣已扣 10，下一幕條件較難）':''}</p><p class="note">${A.facts}</p>${actList()}<div class="ctrl"><button class="btn main" data-act="next">進入${nx.name}</button><button class="btn soft" data-act="retry">重玩這一幕</button><button class="btn soft" data-act="cover">回封面</button></div></div>`);
+}
+function cover(){
+ G.coverOn=true;
+ if(typeof T!=='undefined'){stopTimer();T.phase='idle';if(T.on)renderPanel()}
+ G.m=50;G.s=50;G.a=0;G.done=[];setStats();setScene('bashang');$('actors').innerHTML='';G.partner=null;layout(null);face('');$('line').textContent='按「開始第一幕」進入鴻門宴。';$('opts').innerHTML='';$('ask').hidden=true;$('next').hidden=false;$('actName').textContent='序幕';
+ const sv=load();
+ const cont=sv&&sv.a>0&&sv.a<ACTS.length?`<button class="btn soft" data-act="continue">繼續${ACTS[sv.a].name}</button>`:'';
+ openOv(`<div class="card"><h2>楚漢相爭：劉邦五幕闖關</h2><p>秦朝滅亡後，劉邦和項羽爭奪天下。你要扮演劉邦，每一幕做三個選擇。選擇會改變<b>民心</b>和<b>漢軍士氣</b>，選錯太多就會「遊戲結束」，可以重玩那一幕。五幕全部過關，就能建立漢朝！</p>${actList()}<p class="note">電腦可按 1、2、3 選對策，空白鍵下一句。按「🔊 旁白」會用台灣中文唸出句子。</p><div class="ctrl"><button class="btn main" data-act="solo">個人模式開始</button><button class="btn main" data-act="clssetup">全班白板模式（4～6 組）</button>${cont}</div></div>`);
+}
+function openOv(h){$('card').outerHTML=h.replace('class="card','id="card" class="card');$('ov').hidden=false;stopVoice()}
+function closeOv(){$('ov').hidden=true}
+$('ov').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+ if(a==='start'){G.m=50;G.s=50;G.done=[];setStats();startAct(0)}
+ if(a==='solo'){clsOn(false);G.m=50;G.s=50;G.done=[];setStats();startAct(0)}
+ if(a==='clssetup')openOv(`<div class="card"><h2>全班白板模式</h2><p>全班分幾組？每到抉擇，各組先討論，聽口令一起舉牌（1、2、3），老師在右邊點各組的號碼，再一起揭曉。選到史書上劉邦的做法 +3 分、次好 +1 分；揭曉後劇情一律照史書往下走，各組比的是分數。</p><p class="note">準備：每組一套 1、2、3 號碼牌（或用手指比）。</p><div class="ctrl">${[4,5,6].map(n=>`<button class="btn main" data-act="cls${n}">${n} 組</button>`).join('')}<button class="btn soft" data-act="cover">返回</button></div></div>`);
+ if(/^cls\d$/.test(a)){setupTeams(+a.slice(3));clsOn(true);G.m=50;G.s=50;G.done=[];setStats();startAct(0)}
+ if(a==='close')closeOv();
+ if(a==='next'){startAct(G.a+1)}
+ if(a==='continue'){const sv=load();if(sv){if(sv.T){T.n=sv.T.n;T.teams=sv.T.teams;T.spk=sv.T.spk||0;clsOn(true)}else clsOn(false);G.m=sv.m;G.s=sv.s;G.done=sv.done||[];setStats();startAct(sv.a)}}
+ if(a==='retry'){G.m=G.start.m;G.s=G.start.s;G.done.length=G.a;setStats();startAct(G.a)}
+ if(a==='cover')cover();});
+$('next').addEventListener('click',()=>{if(!G.cur||G.cur.ask)return;advance()});
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;if(T.on)return;pick(+b.dataset.k)});
+document.addEventListener('keydown',e=>{
+ if(!$('ov').hidden||$('game').hidden)return;
+ if(G.cur&&G.cur.ask&&['1','2','3'].includes(e.key)){if(!T.on)pick(G.ord[+e.key-1])}
+ else if((e.key===' '||e.key==='Enter')&&G.cur&&!G.cur.ask&&e.target.tagName!=='BUTTON'){e.preventDefault();advance()}
+});
+/* 視差 */
+$('stage').addEventListener('pointermove',e=>{const r=e.currentTarget.getBoundingClientRect();const dx=(e.clientX-r.left)/r.width-.5;document.querySelectorAll('#bg .layer').forEach(l=>l.style.transform=`translateX(${-dx*(+l.dataset.d)*2}px)`)});
+
+
+/* ===== 全班白板模式 ===== */
+const COLORS=['#d64545','#2f7fd1','#2e9d6e','#e08a1e','#8a55c7','#c2477e'];
+const T={on:false,n:5,teams:[],votes:{},gain:{},maj:[],phase:'idle',spk:0,talked:false,quiet:false,left:0,iv:null};
+function setupTeams(n){T.n=n;T.teams=Array.from({length:n},(_,i)=>({name:`第${i+1}組`,sc:0,best:0,talk:0}));T.spk=0}
+function sizeHd(){document.documentElement.style.setProperty('--hd',document.querySelector('.top').offsetHeight+'px')}
+addEventListener('resize',sizeHd);
+function clsOn(on){T.on=on;$('toast').innerHTML='';document.body.classList.toggle('cls',on);sizeHd();T.phase='idle';if(!on){stopTimer();$('panel').hidden=true}else renderPanel()}
+const dot=i=>`<span class="dot" style="background:${COLORS[i]}">${i+1}</span>`;
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function renderPanel(){
+ if(!T.on){$('panel').hidden=true;return}
+ $('panel').hidden=false;
+ const voting=T.phase==='vote',rev=T.phase==='reveal',all=Object.keys(T.votes).length===T.n;
+ let h=`<div class="tm"><h3>${voting?'各組舉牌':rev?'揭曉！':'班級計分板'}</h3><span class="big2${T.left>0&&T.left<=10?' low':''}" id="tmv" style="margin-left:auto">${fmt(T.left)}</span></div>${rev?'':`<div class="tm">${[30,60,90].map(t=>`<button data-t="${t}">討論${t}秒</button>`).join('')}<button data-t="0">停</button></div>`}`;
+ if(voting)h+=`<p class="hint">喊「3、2、1，舉牌！」後，點各組舉的號碼。只顯示「已舉牌」，不會先公開。</p><button class="pmain" data-p="reveal"${all?'':' disabled'}>揭曉各組答案（${Object.keys(T.votes).length}/${T.n}）</button>${all?'':'<button class="lnk" data-p="force">還沒到齊，先揭曉</button>'}`;
+ if(rev){
+  h+=`<button class="pjade" data-p="go">照史書往下走：選項 ${G.ord.indexOf(T.best)+1}</button>`;
+  h+=`<div class="spkr">請${dot(T.spk)}${T.teams[T.spk].name}說說：為什麼這樣選？${T.talked?'<span class="ok">已加分 ✓</span>':'<button data-p="talk">說得好 +1</button>'}</div>`;
+ }
+ h+=T.teams.map((t,i)=>{const v=T.votes[i];let act='';
+  if(voting)act=v==null?G.ord.map((k,pos)=>`<button data-v="${i}:${k}" aria-label="${t.name}選${pos+1}">${pos+1}</button>`).join(''):`<span class="ok">✓ 已舉牌</span><button class="lnk" data-v="${i}:x">改</button>`;
+  else{if(rev)act=v==null?'<span class="hint">沒舉牌</span>':`<span>選 ${G.ord.indexOf(v)+1}</span><span class="gain">+${T.gain[i]||0}</span>`;act+=`<button data-adj="${i}:-1" aria-label="${t.name}減1分">−1</button><button data-adj="${i}:1" aria-label="${t.name}加1分">+1</button>`}
+  return `<div class="trow${voting&&v!=null?' done':''}">${dot(i)}<span class="nm">${t.name}</span><div class="act">${act}</div><span class="sc">${t.sc}</span></div>`}).join('');
+ h+=`<div class="tm"><button data-p="quiet">${T.quiet?'🔇 安靜模式：開':'🔊 安靜模式：關'}</button><button data-p="rank">排行榜</button><button class="lnk" data-p="cover">回封面</button></div>`;
+ $('panel').innerHTML=h;
+}
+function reveal(){
+ const o=G.cur.o,val=o.map(x=>x.m+x.s),lv=[...new Set(val)].sort((a,b)=>b-a),pts=val.map(v=>[3,1,0][lv.indexOf(v)]||0);
+ T.gain={};const cnt=o.map(()=>0);
+ Object.entries(T.votes).forEach(([i,k])=>{T.gain[i]=pts[k];T.teams[i].sc+=pts[k];if(pts[k]===3)T.teams[i].best++;cnt[k]++});
+ T.best=val.indexOf(Math.max(...val));
+ const wrong=cnt.map((c,k)=>({c,k})).filter(x=>x.k!==T.best&&x.c>0).sort((a,b)=>b.c-a.c||val[a.k]-val[b.k]);
+ const wf=$('whatif');
+ if(!Object.keys(T.votes).length)wf.hidden=true;
+ else if(!wrong.length||cnt[T.best]>wrong[0].c){wf.className='whatif good';wf.innerHTML=wrong.length?`<b>多數組選對了！</b>不過也有組選了選項 ${G.ord.indexOf(wrong[0].k)+1}。如果劉邦真的這樣做：${o[wrong[0].k].r}`:'<b>全班都選了史書做法！</b>劉邦也是這樣做的。';wf.hidden=false}
+ else{const w=wrong[0].k;wf.className='whatif';wf.innerHTML=`<b>如果照多數組的選擇（選項 ${G.ord.indexOf(w)+1}）……</b>${o[w].r}<br>還好，史書上的劉邦選了選項 ${G.ord.indexOf(T.best)+1}。`;wf.hidden=false}
+ document.querySelectorAll('#opts .opt').forEach(b=>{const k=+b.dataset.k;b.classList.toggle('major',k===T.best);
+  b.querySelector('.chips').innerHTML=(k===T.best?'<span class="chip" style="background:#1f7a5c">史書做法</span>':'')+Object.entries(T.votes).filter(([,v])=>v===k).map(([i])=>`<span class="chip" style="background:${COLORS[i]}">${+i+1}組</span>`).join('')});
+ toast('選到史書做法 +3、次好 +1',true);
+ T.phase='reveal';stopTimer();chime(true);renderPanel();
+}
+$('panel').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.v){const[i,k]=b.dataset.v.split(':');if(k==='x')delete T.votes[i];else T.votes[i]=+k;renderPanel();return}
+ if(b.dataset.adj){const[i,d]=b.dataset.adj.split(':');T.teams[i].sc=Math.max(0,T.teams[i].sc+(+d));renderPanel();return}
+ if(b.dataset.t!=null){startTimer(+b.dataset.t);return}
+ const p=b.dataset.p;
+ if(p==='reveal'||p==='force')reveal();
+ if(p==='talk'&&!T.talked){T.teams[T.spk].sc++;T.teams[T.spk].talk++;T.talked=true;renderPanel()}
+ if(p==='go')pick(T.best);
+ if(p==='quiet'){T.quiet=!T.quiet;$('say').disabled=T.quiet;$('say').title=T.quiet?'🔇 老師已開啟安靜模式':'';if(T.quiet)stopVoice();renderPanel()}
+ if(p==='rank')openOv(`<div class="card"><h2>班級排行榜</h2>${rankHTML()}<div class="ctrl"><button class="btn main" data-act="close">回到遊戲</button></div></div>`);
+ if(p==='cover')cover();
+});
+function rankHTML(){
+ const ord=T.teams.map((t,i)=>({...t,i})).sort((a,b)=>b.sc-a.sc);
+ const top=k=>{const m=Math.max(...T.teams.map(t=>t[k]));return m>0?T.teams.map((t,i)=>t[k]===m?t.name:null).filter(Boolean).join('、'):'（還沒有）'};
+ return `<table class="rk"><tr><th>名次</th><th>組別</th><th>分數</th><th>選到史書做法</th><th>發言加分</th></tr>${ord.map((t,r)=>`<tr><td>${r+1}</td><td>${dot(t.i)} ${t.name}</td><td><b>${t.sc}</b></td><td>${t.best} 次</td><td>${t.talk} 次</td></tr>`).join('')}</table>
+ <div class="aw"><div>最佳軍師團：${top('sc')}</div><div>史實達人：${top('best')}</div><div>勇於發言：${top('talk')}</div></div>`;
+}
+function startTimer(t){stopTimer();T.left=t;renderPanel();if(!t)return;T.iv=setInterval(()=>{T.left--;const el=$('tmv');if(el){el.textContent=fmt(T.left);el.classList.toggle('low',T.left<=10)}if(T.left<=0){stopTimer();chime(false)}},1000)}
+function stopTimer(){if(T.iv)clearInterval(T.iv);T.iv=null;if(T.left<0)T.left=0}
+let AC=null;
+function chime(up){if(T.quiet)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const t0=AC.currentTime;(up?[523,784]:[660,523]).forEach((f,j)=>{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0+j*.22);g.gain.linearRampToValueAtTime(.18,t0+j*.22+.03);g.gain.exponentialRampToValueAtTime(.001,t0+j*.22+.9);o.connect(g).connect(AC.destination);o.start(t0+j*.22);o.stop(t0+j*.22+1)})}catch(e){}}
+
+/* ===== 旁白（台灣中文男聲優先） ===== */
+let speaking=false;
+function pickVoice(){
+ const vs=(window.speechSynthesis&&speechSynthesis.getVoices())||[];
+ const tw=vs.filter(v=>/zh[-_]TW/i.test(v.lang));
+ const male=tw.find(v=>/Eddy|Reed|Rocko|Grandpa|Zhiwei|YunJhe|Yunjhe|Male|男/i.test(v.name));
+ return {v:male||tw[0]||null,male:!!male};
+}
+function stopVoice(){try{speechSynthesis.cancel()}catch(e){}speaking=false;$('say').classList.remove('on');$('say').textContent='🔊 旁白'}
+$('say').addEventListener('click',()=>{
+ if(!window.speechSynthesis){$('note').textContent='這個瀏覽器不支援朗讀。';return}
+ if(T.on&&T.quiet){$('note').textContent='🔇 老師已開啟安靜模式';return}
+ if(speaking){stopVoice();return}
+ let txt=$('line').textContent;if(!$('whatif').hidden)txt=$('whatif').textContent;else if(!$('ask').hidden)txt=$('ask').textContent+'。'+[...$('opts').querySelectorAll('.opt span')].map((s,i)=>'第'+(i+1)+'個，'+s.textContent).join('。');
+ const u=new SpeechSynthesisUtterance(txt);u.lang='zh-TW';const pv=pickVoice();if(pv.v)u.voice=pv.v;u.pitch=pv.male?1:.7;u.rate=.95;
+ u.onend=u.onerror=()=>stopVoice();
+ speechSynthesis.cancel();speechSynthesis.speak(u);speaking=true;$('say').classList.add('on');$('say').textContent='■ 停止';
+ if(!pv.male)$('note').textContent='沒找到台灣中文男聲，先用降低音調代替。iPad 可到 設定 > 輔助使用 > 語音內容 > 聲音 > 中文（台灣）下載男聲。';
+});
+if(window.speechSynthesis)speechSynthesis.onvoiceschanged=()=>{};
+
+/* ===== 分頁 ===== */
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;
+ document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+ document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!==b.dataset.tab);stopVoice();
+ if(b.dataset.tab==='cast')renderCast();});
+
+function renderCast(){
+ $('castList').innerHTML=Object.keys(P).map((id,i)=>`<div class="pc" style="animation-delay:${i*.18}s"><div class="fig" data-id="${id}" style="animation-delay:${i*.3}s">${figHTML(id)}</div><h3>${P[id].n}</h3><p><b>${P[id].role}</b>・${P[id].age}</p><p>${P[id].info}</p><span class="when">${P[id].act}</span></div>`).join('');
+}
+$('castList').addEventListener('click',e=>{const f=e.target.closest('.fig');if(!f)return;f.classList.remove('jump');void f.offsetWidth;f.classList.add('jump');setTimeout(()=>f.classList.remove('jump'),650)});
+
+/* ===== 生圖提示詞 ===== */
+const ERA='時代是秦朝末年到漢朝初年的楚漢相爭（西元前206年到前202年），服裝、髮式、盔甲和器物都要符合秦漢之際。';
+const A_=`參考我上傳的圖片的寫實電影風格（電影劇照、真人演員、自然光、細膩的皮膚與布料質感、淺景深），重新繪製一張全新的畫面，不要照抄原圖的人物和構圖。${ERA}畫面明亮通透、色彩自然飽和，不要昏暗陰沉。畫面中不要出現任何文字、字幕或浮水印。直式 3:4 半身肖像，人物稍微朝向畫面左側，背景是淺色、柔和模糊的室內或山野。`;
+const B_=`請參考我上傳的兩張圖：第一張是此人物的半身照，臉孔、鬍子、頭飾與服裝都照它；第二張是其他角色的三視圖，構圖與風格照它。畫一張全身三視圖：同一個人並排三個姿勢，由左到右是正面、右側面（臉朝畫面右邊）、背面。三個都站直，從頭頂到腳底完整入鏡，不要裁切，三人之間留空隙，不要重疊。寫實電影風格的 3D 真人質感，不要插畫或動漫風，自然光，色彩明亮自然飽和，不要昏暗。純白或透明背景，不要地面陰影、場景或其他物品。橫式 16:9。畫面中不要出現任何文字、標籤或浮水印。`;
+const C_=`參考我上傳的圖片的寫實電影風格（電影劇照、自然光、細膩質感、淺景深），重新繪製一張全新的畫面，不要照抄原圖的構圖。${ERA}畫面明亮通透、色彩自然飽和，不要昏暗陰沉。畫面中不要出現任何文字、字幕或浮水印。橫式 16:9 場景圖，畫面中不要有主要人物（遠處小人影可以），畫面下半部留出平坦開闊的地面，之後遊戲角色會在上面左右走動。`;
+const SCN=[
+ ['hero','封面','從高處俯瞰關中平原與遠方的驪山，兩支軍隊的營帳隔著原野對峙，一邊插紅色「漢」旗、一邊插黑底金字「楚」旗，黃昏金光，史詩電影海報構圖','之後可當封面'],
+ ['bashang','霸上・漢軍營地','傍晚的漢軍營地，黃土平地上一排排米白色帳篷，紅色軍旗，營火點點，遠處是紫藍色山巒，天空橘黃溫暖','第一、二幕'],
+ ['hongmen','鴻門・項羽大帳','秦末巨大軍帳內部，紅褐色帳布與木柱，正中掛著「楚」字黑金旗幟，兩側矮几擺著酒器與青銅食器，地上鋪紅色地毯，火把照得明亮溫暖','第一幕'],
+ ['escape','驪山小路','清晨的山間小路，兩旁松樹與草叢，遠處山巒與朝陽，黃土路往遠方延伸，空氣清新明亮','第一幕'],
+ ['xianyang','咸陽城外・項羽大營','遠處秦朝宮殿冒著火光與濃煙，近處是黃土廣場與楚軍黑色帳篷、黑底金字「楚」旗，傍晚橘黃天空，明亮不陰暗','第二幕'],
+ ['zhandao','秦嶺棧道','陡峭懸崖邊用木樁架起的木板棧道，下方是深谷與溪流，遠處群山雲霧，白天陽光明亮','第二幕'],
+ ['hanzhong','漢中軍營外的小溪','漢中山谷的軍營外，月光明亮，一條小溪與小路，遠處山影與幾頂帳篷，色調藍白柔和，不要太暗','第三幕'],
+ ['baijiang','南鄭拜將壇','白天的軍營空地，中央是三層夯土高台（拜將壇），四周插紅色「漢」旗，兩側站著排列整齊的漢軍士兵，晴天明亮','第三幕'],
+ ['xingyang','滎陽城內城門前','高大的夯土城牆與城門樓，城牆上插紅色「漢」旗，城門前空地堆著幾袋糧食，遠處天空有戰火的煙，傍晚柔和光線','第四幕'],
+ ['guangwu','廣武澗','兩座山頭隔著一道深澗對峙，左邊城牆插漢旗、右邊城牆插楚旗，中間山澗有溪水，陰天但光線明亮','第四、五幕'],
+ ['gaixia','垓下楚營','冬天傍晚的雪地平原，楚軍營帳被遠處一圈圈漢軍營火包圍，雪地反光，色調藍與橘交錯，不要太暗','第五幕'],
+ ['wujiang','烏江邊','黃昏的江邊，岸上蘆葦，江面映著夕陽金光，遠處一艘小木船，對岸山影','第五幕'],
+];
+function renderPrompts(){
+ const ppl=Object.keys(P).map(id=>({g:'人物',items:[
+  {fn:`assets/p-${id}.jpg`,h:`${P[id].n}：半身頭像`,txt:A_+'\n\n人物：'+P[id].pd+'。',has:HAS['p-'+id]},
+  {fn:`assets/f-${id}.webp`,h:`${P[id].n}：全身三視圖（切側面去背）`,txt:B_+'\n\n人物：'+P[id].pd+'，'+P[id].sh+'。',has:HAS['f-'+id]}]}));
+ let html=`<h3 class="grp">共用段</h3>`+[['A：半身頭像',A_],['B：全身三視圖',B_],['C：場景',C_]].map(([h,t],i)=>card({h:'共用段 '+h,txt:t,fn:''},'c'+i)).join('');
+ html+=`<h3 class="grp">人物</h3>`+ppl.map((g,i)=>g.items.map((it,j)=>card(it,'p'+i+'_'+j)).join('')).join('');
+ html+=`<h3 class="grp">場景</h3>`+SCN.map((s,i)=>card({fn:`assets/bg-${s[0]}.jpg`,h:`${s[1]}（${s[3]}）`,txt:C_+'\n\n場景：'+s[2]+'。',has:HAS['bg-'+s[0]]},'s'+i)).join('');
+ $('promptList').innerHTML=html;
+}
+const TXT={};
+function card(it,key){TXT[key]=it.txt;return `<div class="pr"><div class="row"><h3>${it.h}</h3>${it.fn?`<span class="fn">${it.fn}</span>`:''}${it.fn?(it.has?`<img class="th" src="${it.fn}" alt=""><span class="st ok">已放入遊戲</span>`:'<span class="st">尚未放入</span>'):''}</div><pre>${it.txt}</pre><button class="btn soft" data-copy="${key}">複製提示詞</button></div>`}
+$('promptList').addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;
+ try{await navigator.clipboard.writeText(TXT[b.dataset.copy]);b.textContent='已複製 ✓'}catch(err){const r=document.createRange();r.selectNodeContents(b.previousElementSibling);const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='已選取，請按複製'}
+ setTimeout(()=>b.textContent='複製提示詞',1800)});
+
+/* ===== 偵測 assets 圖片 ===== */
+function probe(name,src){return new Promise(res=>{const im=new Image();im.onload=()=>{HAS[name]=1;res()};im.onerror=()=>res();im.src=src})}
+const jobs=[];Object.keys(P).forEach(id=>{jobs.push(probe('f-'+id,`assets/f-${id}.webp`),probe('p-'+id,`assets/p-${id}.jpg`))});
+Object.keys(SC).concat(['hero']).forEach(k=>jobs.push(probe('bg-'+k,`assets/bg-${k}.jpg`)));
+sizeHd();setStats();cover();renderPrompts();
+Promise.all(jobs).then(()=>{if(Object.keys(HAS).length){setScene(G.scene);renderPrompts()}});
+window.__G=G;window.__adv=advance;window.__pick=pick;
+}
+</script>
+</body>
+</html>
